@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bit / 3D weapon art</title>
+<link rel="stylesheet" href="hideout.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud">
+  <div data-in>
+    <div class="mark display">bit</div>
+    <p class="dim">3D weapon art</p>
+  </div>
+  <nav class="nav" data-in>
+    <button data-open="rifle"><span class="sig">01</span>Ballerina</button>
+    <button data-open="pistol"><span class="sig">02</span>P226 X-Five</button>
+    <button data-open="radio"><span class="sig">03</span>Contact</button>
+  </nav>
+  <p class="foot hint" data-in>Look around. Pick up a weapon.</p>
+  <p class="foot foot--r dim" data-in>Work in progress / stand-in props</p>
+</div>
+
+<div id="label">
+  <div class="tag">
+    <div data-for="rifle"><p><span class="sig">01</span> / Rifle</p><p class="name display">Ballerina</p><p class="dim">140,226 tris / Inspect</p></div>
+    <div data-for="pistol" hidden><p><span class="sig">02</span> / Pistol</p><p class="name display">P226 X-Five</p><p class="dim">174,066 tris / Inspect</p></div>
+    <div data-for="radio" hidden><p><span class="sig">03</span> / Radio</p><p class="name display">Contact</p><p class="dim">Open channel</p></div>
+  </div>
+</div>
+
+<div id="panel">
+  <section data-panel="rifle" hidden>
+    <div class="stage" data-in><img src="../assets/img/ballerina-portrait-2560.webp" alt="Ballerina rifle render"></div>
+    <aside class="side">
+      <p data-in><span class="sig">01</span> / Rifle</p>
+      <h2 class="title display" data-in>Ballerina</h2>
+      <dl class="specs" data-in>
+        <div><dt class="dim">Triangles</dt><dd>140,226<br><span class="dim">with scope and bipod</span></dd></div>
+        <div><dt class="dim">Textures</dt><dd>4096 x 4096</dd></div>
+        <div><dt class="dim">Made in</dt><dd>Blender<br>Substance 3D Painter<br>Unreal Engine</dd></div>
+      </dl>
+      <div class="views" data-in>
+        <button class="is-on" data-view="../assets/img/ballerina-portrait-2560.webp"><img src="../assets/img/ballerina-portrait-1280.webp" alt="Full view"></button>
+        <button data-view="../assets/img/ballerina-detail-1-2560.webp"><img src="../assets/img/ballerina-detail-1-1280.webp" alt="Close-up 1"></button>
+        <button data-view="../assets/img/ballerina-detail-2-2560.webp"><img src="../assets/img/ballerina-detail-2-1280.webp" alt="Close-up 2"></button>
+        <button data-view="../assets/img/ballerina-detail-3-2560.webp"><img src="../assets/img/ballerina-detail-3-1280.webp" alt="Close-up 3"></button>
+      </div>
+      <button class="back" data-close data-in><span class="sig">Esc</span>Back to the hideout</button>
+    </aside>
+  </section>
+
+  <section data-panel="pistol" hidden>
+    <div class="stage" data-in><img src="../assets/img/p226-wide-2560.webp" alt="P226 X-Five render"></div>
+    <aside class="side">
+      <p data-in><span class="sig">02</span> / Pistol</p>
+      <h2 class="title display" data-in>P226<br>X-Five</h2>
+      <dl class="specs" data-in>
+        <div><dt class="dim">Triangles</dt><dd>174,066<br><span class="dim">with optic</span></dd></div>
+        <div><dt class="dim">Textures</dt><dd>4096 x 4096</dd></div>
+        <div><dt class="dim">Made in</dt><dd>Blender<br>Substance 3D Painter<br>Unreal Engine</dd></div>
+      </dl>
+      <div class="views" data-in>
+        <button class="is-on" data-view="../assets/img/p226-wide-2560.webp"><img src="../assets/img/p226-wide-1280.webp" alt="With optic"></button>
+        <button data-view="../assets/img/p226-plate-2560.webp"><img src="../assets/img/p226-plate-1280.webp" alt="Without optic"></button>
+        <button data-view="../assets/img/p226-engraving-2560.webp"><img src="../assets/img/p226-engraving-1280.webp" alt="Engraving"></button>
+        <button data-view="../assets/img/p226-portrait-2560.webp"><img src="../assets/img/p226-portrait-1280.webp" alt="Portrait"></button>
+      </div>
+      <button class="back" data-close data-in><span class="sig">Esc</span>Back to the hideout</button>
+    </aside>
+  </section>
+
+  <section data-panel="radio" hidden>
+    <aside class="side">
+      <p data-in><span class="sig">03</span> / Contact</p>
+      <h2 class="contact display" data-in>bitrac_</h2>
+      <dl class="specs" data-in>
+        <div><dt class="dim">Channel</dt><dd>Discord</dd></div>
+        <div><dt class="dim">Open for</dt><dd>Weapon art, game-ready assets</dd></div>
+      </dl>
+      <button class="back" data-close data-in style="margin-top:3.2rem"><span class="sig">Esc</span>Back to the hideout</button>
+    </aside>
+  </section>
+</div>
+
+<script src="../vendor/gsap.min.js"></script>
+<script type="module" src="hideout.js"></script>
+</body>
+</html>
