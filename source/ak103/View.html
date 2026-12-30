@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>AK-103 · Final · 4K Stills</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#0d1014;--fg:#edf0ef;--sub:#a0a8b3;--line:#2c3139;--key:#eac28b}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px 'Segoe UI',Arial,sans-serif;overflow:hidden}
+header,nav,footer,.controls,.steps{display:flex;align-items:center;gap:8px}
+header,nav,footer{padding:0 clamp(14px,2.3vw,48px);flex-shrink:0}
+header{height:66px;border-bottom:1px solid var(--line);gap:14px}
+h1{font-size:22px;letter-spacing:-.7px;margin:0;font-weight:640}
+small,#position,.state{font:12px Consolas,monospace;color:var(--sub);letter-spacing:.08em}
+button,a{font:inherit;text-decoration:none;background:transparent;border:0;cursor:pointer;color:var(--sub);padding:8px 12px;border-radius:5px;white-space:nowrap}
+button:hover,a:hover{color:white;background:#20262c}
+button:focus-visible,a:focus-visible{outline:2px solid var(--key)}
+.controls{margin-left:auto}.controls button,.controls a,.steps button{border:1px solid #3a4049;color:#dce2e6}
+.controls button[aria-pressed=true]{color:var(--bg);background:var(--key);border-color:var(--key)}
+kbd{font:11px Consolas,monospace;opacity:.74;margin-left:8px}
+nav{overflow-x:auto;scrollbar-width:thin;gap:16px;height:54px;background:#12161b;border-bottom:1px solid var(--line)}
+nav button{height:100%;padding:0 4px;border-radius:0;border-bottom:2px solid transparent}
+nav button[aria-pressed=true]{color:var(--key);border-color:currentColor}
+main{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+figure{margin:0;position:relative;overflow:hidden;cursor:zoom-in;touch-action:none}
+figure.zoom{cursor:zoom-out}
+img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
+footer{background:#12161b;min-height:76px;justify-content:space-between;border-top:1px solid var(--line);padding-block:10px}
+footer div:first-child{min-width:0}
+strong{font-weight:600;font-size:16px}
+#desc{color:var(--sub);margin:4px 0 0}
+.state{color:var(--key);margin-right:12px}
+.steps{gap:14px;flex-shrink:0}
+.steps button{font-size:21px;line-height:1;padding:7px 14px 10px}
+#position{color:var(--fg)}
+@media(max-width:760px){header{height:55px;gap:6px}h1{font-size:18px}small,kbd,.controls .source,#desc,#position{display:none}.controls button,.controls a{padding:7px 8px}.controls{gap:6px}footer{min-height:60px}.steps{gap:7px}strong{font-size:14px}.state{display:block;margin-bottom:3px}}
+header{justify-content:space-between;gap:16px;background:#111419;height:70px}
+header>div,header nav{display:flex;align-items:center;gap:12px}
+nav{padding:4px;height:42px;border:1px solid #34383f;border-radius:8px;gap:4px;overflow:visible;background:#0a0d10}
+nav button{display:flex;align-items:center;gap:8px;border:0;border-radius:5px;padding:0 16px}
+nav button[aria-pressed=true]{background:#2a3036;color:white;box-shadow:inset 0 0 0 1px #414950}
+.controls{margin:0}
+footer{min-height:46px;background:#111419;font-size:13px;color:var(--sub)}
+#caption{color:#eceeec;font-size:14px}
+kbd{color:#f0f3f6;border:1px solid #495058;border-radius:4px;padding:2px 5px;margin:0 3px;font:11px Consolas,monospace}
+@media(max-width:900px){small{display:none}nav button{padding:0 10px}.controls a,.controls button{font-size:12px}}
+@media(max-width:635px){header{height:94px;flex-wrap:wrap;gap:0;padding-bottom:6px}header nav{order:3;width:100%;height:38px}nav button{flex:1;justify-content:center;font-size:12px}.short{display:none}footer{min-height:34px;font-size:12px}kbd{display:inline-block}}
+.pair{display:flex;background:#0a0d10;border-radius:8px;gap:2px;padding:4px;border:1px solid #34383f}
+.controls .pair button{border:none;color:#adb7be;padding:7px 12px}
+.controls .pair button[aria-pressed=true]{color:#a7f7bf;background:#183429}
+nav button[aria-pressed=true]{border:0}
+@media(max-width:1060px){header{height:98px;flex-wrap:wrap;gap:0;padding:5px 11px}header nav{order:3;width:100%;height:38px}nav button{flex:1;justify-content:center;padding:0 7px}.controls{gap:4px}.controls .pair button,.controls button,.controls a{padding:6px 8px}}
+@media(max-width:435px){.controls a{display:none}#caption{font-size:12px}footer{font-size:11px}}
+nav button{padding-inline:9px}header nav{gap:4px}
+.controls .pair button:disabled{opacity:.35;cursor:default}
+@media(max-width:1480px){header{height:98px;flex-wrap:wrap;gap:0;padding:5px 11px}header nav{order:3;width:100%;height:38px}nav button{flex:1;justify-content:center;padding:0 7px}.controls{gap:4px}.controls .pair button,.controls button,.controls a{padding:6px 8px}}
+@media(max-width:850px){header nav{overflow-x:auto;gap:1px}nav button{flex:none;font-size:11px;padding:0 6px}}
+</style></head>
+<body>
+<header>
+<div><h1>AK-103</h1><small>GREEN &nbsp; / &nbsp; 4K</small></div>
+<nav aria-label="Camera angle">
+<button id="low">Low front</button><button id="optic">High rear</button><button id="whole">Profile</button>
+<button id="glass">Optic</button><button id="perst">Perst-2</button><button id="crown">Muzzle</button>
+<button id="plate">Plate</button><button id="buttons">Buttons</button><button id="front">Front</button>
+</nav>
+<div class="controls"><div class="pair" role="group" aria-label="Exposure"><button id="sharp">Sharp</button><button id="motion">Motion</button></div><button id="zoom">100%</button><a id="file" href="Stills/01-Low-Front.png" target="_blank" rel="noopener">Full size ↗</a></div>
+</header>
+<main><figure><img id="photo" alt="AK-103 under green lighting" draggable="false"></figure></main>
+<footer><div id="caption"></div><div><span class="short"><kbd>1</kbd>–<kbd>9</kbd> Switch view &nbsp; &nbsp; </span><span id="detailHint" hidden>Click to zoom &nbsp; · &nbsp; Right-click to copy</span><span id="compareBox">Hold <kbd>Space</kbd> <span id="compare"></span></span></div></footer>
+<script>
+const el=id=>document.getElementById(id),im=el('photo'),figure=im.parentNode,stage=figure.parentNode;
+const titles=['Low front','High rear','Side profile','UH-1 and receiver','Perst-2 and handguard','Drakon','Perst-2 control plate','Perst-2 buttons','Perst-2 front'];
+const ids=["01-Low-Front","02-High-Rear","03-Side-Profile","04-UH-1-and-Receiver","05-Perst-2-and-Handguard","06-Drakon","07-Perst-2-Control-Plate","08-Perst-2-Buttons","09-Perst-2-Front"];
+const tabs=['low','optic','whole','glass','perst','crown','plate','buttons','front'].map(el);
+const versions=['Sharp','Motion'];
+let index=0,motion=false,held=false,zoom=1,x=.5,y=.5;
+const path=(i,m)=>'Stills/'+ids[i]+(m?'-Motion':'')+'.png';
+function fit(){
+ if(!im.naturalWidth||!stage.clientHeight)return;
+ let f=Math.min(1,stage.clientWidth/im.naturalWidth,stage.clientHeight/im.naturalHeight);
+ figure.style.width=im.naturalWidth*f+'px';figure.style.height=im.naturalHeight*f+'px';
+ if(zoom>1)zoom=1/f;
+ figure.classList.toggle('zoom',zoom>1);
+ im.style.transformOrigin=(x*100)+'% '+(y*100)+'%';
+ im.style.transform='scale('+zoom+')';
+ el('zoom').innerText=zoom>1?'Fit':'100%'
+}
+function display(){
+ const paired=index<3,m=paired&&(held?!motion:motion);
+ el('motion').disabled=!paired;
+ el('compareBox').hidden=!paired;
+ el('detailHint').hidden=paired;
+ im.src=el('file').href=path(index,m);
+ im.alt='AK-103 · '+titles[index]+' · '+versions[+m];
+ tabs.forEach((t,i)=>t.setAttribute('aria-pressed',index===i));
+ el('sharp').setAttribute('aria-pressed',!m);
+ el('motion').setAttribute('aria-pressed',m);
+ el('caption').textContent=(index+1)+'   /   '+titles[index];
+ el('compare').textContent=motion?'for sharp':'for motion';
+ fit()
+}
+function show(n){held=false;index=(n+ids.length)%ids.length;zoom=1;x=y=.5;display()}
+el('motion').onclick=()=>{motion=true;held=false;display()};
+el('sharp').onclick=()=>{motion=false;held=false;display()};
+tabs.forEach((t,i)=>t.onclick=()=>show(i));
+function aim(e){const r=figure.getBoundingClientRect();x=(e.clientX-r.left)/r.width;y=(e.clientY-r.top)/r.height}
+function magnify(){zoom=zoom===1?Math.max(1,im.naturalWidth/figure.clientWidth):1;fit()}
+im.onload=fit;window.onresize=fit;
+figure.onclick=e=>{aim(e);magnify()};
+figure.onpointermove=e=>{if(zoom>1){aim(e);fit()}};
+el('zoom').onclick=()=>{x=[.481,.545,.425,.448,.574,.607,.404,.478,.667][index];y=[.345,.439,.402,.366,.377,.503,.458,.371,.405][index];magnify()};
+onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='Escape'){held=false;zoom=1;x=y=.5;display()}
+ if(e.key==='ArrowLeft')show(index-1);
+ if(e.key==='ArrowRight')show(index+1);
+ if(['1','2','3','4','5','6','7','8','9'].includes(e.key))show(Number(e.key)-1);
+ if(e.code==='Space'){e.preventDefault();if(index<3&&!e.repeat){held=true;display()}}
+}
+function release(){if(held){held=false;display()}}
+onkeyup=e=>{if(e.code==='Space')release()};onblur=release;
+display();
+const preload=tabs.flatMap((_,i)=>versions.slice(0,i<3?2:1).map((_,m)=>{const a=new Image();a.src=path(i,m);return a}));
+</script></body></html>

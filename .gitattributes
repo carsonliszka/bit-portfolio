@@ -1,1 +1,5 @@
 source/p226-reload.mp4 filter=lfs diff=lfs merge=lfs -text
+source/ak103/** -text
+source/ak103/**/*.blend filter=lfs diff=lfs merge=lfs -text
+source/ak103/*.blend filter=lfs diff=lfs merge=lfs -text
+source/ak103/**/*.png filter=lfs diff=lfs merge=lfs -text
