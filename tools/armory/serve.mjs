@@ -1,0 +1,3 @@
+import http from 'node:http'; import { createReadStream, statSync } from 'node:fs'; import { join, extname } from 'node:path';
+const [,, dir, port] = process.argv, T = { '.css': 'text/css', '.json': 'application/json', '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png' };
+http.createServer((q, s) => { const p = join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\.\./g, '')); try { const z = statSync(p).size; s.writeHead(200, { 'content-type': T[extname(p)] || 'application/octet-stream', 'content-length': z }); createReadStream(p).pipe(s); } catch { s.writeHead(404); s.end(); } }).listen(+port, '127.0.0.1');

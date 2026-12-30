@@ -1,0 +1,120 @@
+@font-face { font-family: "Geist Mono"; src: url("../assets/fonts/geist-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../assets/fonts/geist-mono-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+/* 1rem is 10px on a 1920 x 1080 screen and scales with the window */
+:root { --bg: #070808; --ink: #e8e6e1; --line: rgba(232, 230, 225, .2); --signal: #ff4d19; --sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --display: "DIN Condensed", Bahnschrift, "Arial Narrow", sans-serif; font-size: min(calc(100vw / 192), calc(100vh / 108)); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+body { font: 400 max(11px, 1.4rem)/1.4 "Geist Mono", ui-monospace, Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; -webkit-font-smoothing: antialiased; user-select: none; }
+button, a { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 1px solid var(--signal); outline-offset: .6rem; }
+em, i { font-style: normal; }
+.sq { display: inline-block; width: .8rem; height: .8rem; margin-right: 1.2rem; background: var(--signal); }
+
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.is-loading #gl { opacity: 0; }
+.is-hot #gl { cursor: pointer; }
+.is-held #gl { cursor: grab; }
+.is-turning #gl { cursor: grabbing; }
+
+/* the name fills up while the room loads, then stays */
+#word { position: fixed; left: 5.6rem; bottom: 9.6rem; font: 700 23rem/.74 var(--sans); letter-spacing: -.08em; text-transform: none; pointer-events: none; transition: opacity .5s 1s; }
+#word span { display: block; opacity: 0; }
+.is-loading #word span { opacity: .12; }
+#word b { font-weight: inherit; position: absolute; left: 0; top: 0; padding-right: .1em; clip-path: inset(-.2em calc(100% - var(--fill, 0%)) -.1em 0); transition: clip-path .4s; }
+.foot { position: absolute; left: 6.4rem; bottom: 4.2rem; }
+#foot { position: fixed; pointer-events: none; transition: opacity .5s 1s; }
+.foot--r { left: auto; right: 6.4rem; }
+body.is-loading .role, body:not(.is-loading) .load { display: none; }
+.is-held #word, .is-held #foot, .is-door #word, .is-door #foot { opacity: 0; transition: opacity .35s; }
+
+#home, #held, #door, #view { position: fixed; inset: 0; pointer-events: none; visibility: hidden; opacity: 0; }
+#home button, #held button, #door button, #door a { pointer-events: auto; }
+#nav { position: absolute; right: 6.4rem; top: 4.6rem; display: flex; gap: 5.2rem; }
+#nav em { margin-right: 1rem; opacity: .55; font-size: .8em; }
+#nav button:hover, #nav button:focus-visible, .esc:hover { color: var(--signal); }
+
+/* frame and name round the gun under the cursor */
+#tag { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#tag.is-on { opacity: 1; }
+#tag svg, #lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink); }
+#tag p { position: absolute; left: 0; top: 0; padding: 1.2rem 1.6rem 1.1rem; white-space: nowrap; background: rgba(7, 8, 8, .82); }
+#tag b { display: block; font: 700 3.2rem/.9 var(--display); font-stretch: 75%; }
+#tag span { display: block; margin-top: .6rem; color: var(--signal); }
+
+/* a gun in the hand */
+.mark { position: absolute; left: 6.4rem; top: 3.4rem; font: 700 4rem/1 var(--sans); letter-spacing: -.07em; text-transform: none; }
+.esc { position: absolute; right: 6.4rem; top: 4.6rem; }
+.esc em { margin-right: 1.6rem; color: var(--signal); }
+.renders { position: absolute; left: 6.4rem; top: 12rem; }
+#count { opacity: .6; margin-bottom: 1.2rem; }
+#thumbs { display: grid; grid-template-columns: 9.6rem; gap: 1rem; }
+#thumbs:has(:nth-child(5)) { grid-template-columns: repeat(2, 9.6rem); }
+#thumbs button { position: relative; height: 11.6rem; border: 1px solid rgba(232, 230, 225, .22); overflow: hidden; transition: border-color .2s; }
+#thumbs button:hover { border-color: var(--ink); }
+#thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#thumbs svg { position: absolute; left: 50%; top: 50%; width: 1.8rem; margin: -1.1rem 0 0 -.8rem; fill: var(--ink); }
+.title { position: absolute; left: 6.4rem; bottom: 9.8rem; }
+.title em { color: var(--signal); }
+.title h2, #door h2 { margin-top: 2rem; font: 700 12.8rem/.84 var(--display); font-stretch: 75%; letter-spacing: -.01em; white-space: nowrap; }
+.side { position: absolute; right: 6.4rem; bottom: 9.2rem; width: 38rem; }
+#specs { margin-bottom: 2.2rem; border-bottom: 1px solid var(--line); }
+#specs div { display: flex; justify-content: space-between; gap: 2.4rem; padding: 1.2rem 0; border-top: 1px solid var(--line); }
+#specs dt { opacity: .6; }
+#specs dd { text-align: right; }
+#specs i { display: block; opacity: .6; }
+.tabs { display: flex; }
+.tabs button { flex: 1 1 auto; padding: 1.5rem 0; border: 1px solid rgba(232, 230, 225, .25); margin-left: -1px; background: rgba(7, 8, 8, .55); transition: background .2s, color .2s; }
+.tabs button:hover { background: rgba(232, 230, 225, .16); }
+.tabs button.is-on { background: var(--ink); color: var(--bg); }
+#lines, #labels { transition: opacity .3s; }
+#held.no-labels #lines, #held.no-labels #labels { opacity: 0; }
+#labels div { position: absolute; left: 0; top: 0; white-space: nowrap; }
+#labels span { display: block; margin-top: .2rem; font-size: .84em; opacity: .65; }
+
+/* contact, at the armory door */
+#door h2 { position: absolute; left: 6.4rem; bottom: 9.8rem; margin: 0; }
+#links { position: absolute; right: 6.4rem; bottom: 9.8rem; width: 56rem; border-bottom: 1px solid var(--line); }
+.link { display: flex; align-items: baseline; width: 100%; padding: 2.2rem 0; border-top: 1px solid var(--line); text-align: left; transition: color .2s; }
+.link:hover { color: var(--signal); }
+.link span { flex: 0 0 16rem; opacity: .6; }
+.link b { flex: 1; font: 700 4.4rem/1 var(--display); font-stretch: 75%; text-transform: none; letter-spacing: 0; }
+
+/* one render, full screen */
+#view { background: #050606; }
+.is-viewing #view { pointer-events: auto; }
+#stage { position: absolute; inset: 11rem 6.4rem 10rem; }
+#stage > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#caption { position: absolute; left: 6.4rem; bottom: 4.2rem; }
+#caption b { font-weight: 400; margin-right: 2.4rem; }
+.pager { position: absolute; right: 6.4rem; bottom: 4.2rem; display: flex; gap: 3.2rem; }
+.pager button:hover { color: var(--signal); }
+.pager span { opacity: .6; }
+
+/* phones held upright */
+@media (max-aspect-ratio: 1/1) {
+  :root { font-size: calc(100vw / 43); }
+  body { font-size: max(11px, 1.15rem); }
+  #word { left: 1.8rem; bottom: 6.4rem; font-size: 13rem; }
+  .foot, #caption { left: 2rem; bottom: 2.4rem; }
+  .foot--r, #held .foot, #labels, #lines { display: none; }
+  #nav { left: 2rem; right: 2rem; top: 2.4rem; gap: 0; justify-content: space-between; }
+  .mark { left: 2rem; top: 1.8rem; font-size: 3rem; }
+  .esc { right: 2rem; top: 2.4rem; }
+  .esc em { display: none; }
+  .renders { left: 2rem; right: 2rem; top: 7rem; }
+  #thumbs, #thumbs:has(:nth-child(5)) { display: flex; gap: .6rem; }
+  #thumbs button { flex: 1; height: 7rem; }
+  .title { left: 2rem; bottom: 27rem; }
+  .title h2, #door h2 { margin-top: .8rem; font-size: 6.4rem; }
+  .side { left: 2rem; right: 2rem; bottom: 2.4rem; width: auto; }
+  #specs { margin-bottom: 1.4rem; }
+  #specs div { padding: .8rem 0; }
+  #door h2 { left: 2rem; bottom: 14rem; }
+  #links { left: 2rem; right: 2rem; bottom: 4rem; width: auto; }
+  .link { padding: 1.6rem 0; }
+  .link span { flex-basis: 9rem; }
+  .link b { font-size: 3rem; }
+  #stage { inset: 7rem 0 7rem; }
+  .pager { right: 2rem; bottom: 2.4rem; gap: 1.6rem; }
+}

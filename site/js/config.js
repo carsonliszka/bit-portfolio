@@ -20,6 +20,15 @@ export const stills = {
   'p226-plate': [2560, 1440],
   'p226-portrait': [1707, 2560],
   'p226-engraving': [2560, 2560],
+  'ak103-front': [2560, 1440],
+  'ak103-rear': [2560, 1440],
+  'ak103-profile': [2560, 1440],
+  'ak103-optic': [2560, 1440],
+  'ak103-handguard': [2560, 1440],
+  'ak103-muzzle': [2560, 1440],
+  'ak103-plate': [2560, 1440],
+  'ak103-buttons': [2560, 1440],
+  'ak103-laser': [2560, 1440],
 };
 
 // Close-ups cut from a larger still: where they sit in it, as [left, top, right, bottom] from 0 to 1.
@@ -60,6 +69,22 @@ export const projects = [
     compare: { label: 'Optic', a: 'p226-wide', b: 'p226-plate', aName: 'On', bName: 'Off' },
     clay: null, // { finished: 'p226-wide', clay: 'p226-clay' }
     wireframe: null, // 'p226-wire'
+  },
+];
+
+// On the armory wall only; the main page lists the projects above.
+export const armory = [
+  {
+    id: 'ak103',
+    title: 'AK-103',
+    specs: [
+      ['Triangles', '140,612', 'with optic and laser'],
+      ['Textures', '4096 × 4096', null],
+      ['Software', 'Blender', null],
+    ],
+    lead: ['ak103-front', 'ak103-rear', 'ak103-profile'],
+    details: ['ak103-optic', 'ak103-handguard', 'ak103-muzzle', 'ak103-plate', 'ak103-buttons', 'ak103-laser'],
+    compare: null,
   },
 ];
 

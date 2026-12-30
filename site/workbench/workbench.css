@@ -1,0 +1,60 @@
+@font-face { font-family: "Geist Mono"; src: url("../assets/fonts/geist-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../assets/fonts/geist-mono-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+/* 1rem is 10px on a 1920 x 1080 screen and scales with the window */
+:root { --bg: #0b0c0d; --ink: #e8e6e1; --line: rgba(232, 230, 225, .22); --signal: #ff4d19; --sans: "Neue Montreal", "Helvetica Neue", Helvetica, Arial, sans-serif; --display: "DIN Condensed", Bahnschrift, "Arial Narrow", sans-serif; font-size: min(calc(100vw / 192), calc(100vh / 108)); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+body { font: 400 max(11px, 1.4rem)/1.4 "Geist Mono", ui-monospace, Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; -webkit-font-smoothing: antialiased; user-select: none; }
+button { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+em { font-style: normal; }
+.sq { display: inline-block; width: .8rem; height: .8rem; margin-right: 1.2rem; background: var(--signal); }
+
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+body.is-hot #gl { cursor: pointer; }
+body.is-held #gl { cursor: grab; }
+body.is-turning #gl { cursor: grabbing; }
+
+#load { position: fixed; left: 6.4rem; bottom: 4.2rem; transition: opacity .4s; }
+body:not(.is-loading) #load { opacity: 0; }
+
+#home, #held { position: fixed; inset: 0; pointer-events: none; visibility: hidden; opacity: 0; }
+#home button, #held button { pointer-events: auto; }
+.nav { position: absolute; right: 6.4rem; top: 4.6rem; display: flex; gap: 5.2rem; }
+.nav em { margin-right: 1rem; opacity: .5; font-size: .8em; }
+.nav button:hover em, .nav button:focus-visible em { color: var(--signal); opacity: 1; }
+.word { position: absolute; left: 5.2rem; bottom: 9.2rem; font: 700 34rem/.74 var(--sans); letter-spacing: -.08em; text-transform: none; }
+.foot { position: absolute; left: 6.4rem; bottom: 4.2rem; }
+.foot--r { left: auto; right: 6.4rem; }
+#stand { position: fixed; left: 50%; bottom: 4.2rem; transform: translateX(-50%); font-size: max(10px, 1.15rem); opacity: .45; pointer-events: none; }
+
+/* frame and name round the gun under the cursor */
+#tag { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#tag.is-on { opacity: 1; }
+#tag svg, #lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink); }
+#tag p { position: absolute; left: 0; top: 0; white-space: nowrap; }
+#tag b { display: block; font: 700 3.2rem/.9 var(--display); font-stretch: 75%; }
+#tag span { display: block; margin-top: .6rem; color: var(--signal); }
+
+.mark { position: absolute; left: 6.4rem; top: 3.4rem; font: 700 4rem/1 var(--sans); letter-spacing: -.07em; text-transform: none; }
+.esc { position: absolute; right: 6.4rem; top: 4.6rem; }
+.esc em { margin-right: 1.6rem; color: var(--signal); }
+.title { position: absolute; left: 6.4rem; bottom: 9.8rem; }
+.title em { color: var(--signal); }
+.title h2 { margin-top: 2rem; font: 700 12.8rem/.84 var(--display); font-stretch: 75%; letter-spacing: -.01em; white-space: pre; }
+.specs { position: absolute; right: 6.4rem; bottom: 17rem; width: 44rem; border-bottom: 1px solid var(--line); }
+.specs div { display: flex; justify-content: space-between; gap: 2rem; padding: 1.2rem 0; border-top: 1px solid var(--line); }
+.specs dt { opacity: .55; }
+.specs dd { text-align: right; }
+.tabs { position: absolute; right: 6.4rem; bottom: 9.2rem; width: 44rem; display: flex; }
+.tabs button { flex: 1 1 auto; padding: 1.4rem 0; border: 1px solid rgba(232, 230, 225, .28); margin-left: -1px; background: rgba(11, 12, 13, .5); transition: background .2s, color .2s; }
+.tabs button:hover, .tabs button:focus-visible { background: rgba(232, 230, 225, .16); outline: none; }
+.tabs button.is-on { background: var(--ink); color: var(--bg); }
+
+#lines, #labels { transition: opacity .3s; }
+#held.no-labels #lines, #held.no-labels #labels { opacity: 0; }
+#labels div { position: absolute; left: 0; top: 0; white-space: nowrap; }
+#labels span { display: block; margin-top: .2rem; font-size: .84em; opacity: .6; }
+.bar { position: absolute; top: 15rem; bottom: 34rem; left: 0; width: 4rem; margin-left: -2rem; cursor: ew-resize; pointer-events: auto; touch-action: none; }
+.bar::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ink); }
+.bar i { position: absolute; left: 50%; top: 45%; width: 1.4rem; height: 4.4rem; margin-left: -.7rem; background: var(--signal); }
