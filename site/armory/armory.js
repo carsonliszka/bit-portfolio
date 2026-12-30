@@ -12,6 +12,7 @@ const vec = (...a) => new THREE.Vector3(...a);
 // on      which holder it hangs from: ['hooks' or 'pegs', number], then metres above it, to the right of it and out from the wall
 // tilt    how it hangs, size: scale on the wall
 // stand   where the camera goes when it is picked up, hold: how it sits in the hand [pitch, yaw, roll], fill: share of the picture it takes up
+// lit     how strong the light on it is in the hand, for a paler finish; low: how far under the middle its lower labels go, for a tall gun
 // parts   node name, label, side of the gun the label goes (-1 above, 1 below)
 const GUNS = [
   {
@@ -19,10 +20,20 @@ const GUNS = [
     stand: [0.40, 1.50, 0.18], hold: [0.14, -0.34, 0.12], fill: 0.64,
     parts: [['Muzzle', 'Muzzle', -1], ['Laser', 'Laser', -1], ['Handguard', 'Handguard', -1], ['Optic', 'Optic', -1], ['Receiver', 'Receiver', -1], ['Stock', 'Stock', -1], ['Foregrip', 'Foregrip', 1], ['Magazine', 'Magazine', 1], ['Grip', 'Grip', 1]],
   },
+  {
+    id: 'p226', kind: 'Pistol', file: 'guns/p226.glb', on: ['pegs', 1, -0.0184, 0.0125, 0.106], tilt: 0, size: 1.25,
+    stand: [0.94, 1.52, -1.02], hold: [0.10, -0.46, 0.04], fill: 0.40, lit: 0.5, low: 27,
+    parts: [['Hammer', 'Hammer', -1], ['Optic', 'Optic', -1], ['Slide', 'Slide', -1], ['Compensator', 'Compensator', -1], ['Magazine', 'Magazine', 1], ['Grip', 'Grip', 1], ['Frame', 'Frame', 1], ['Light', 'Light', 1]],
+  },
+  {
+    id: 'ballerina', kind: 'Rifle', file: 'guns/ballerina.glb', on: ['hooks', 2, 0.0241, 0.004, 0.088], tilt: 0.0158, size: 1.1,
+    stand: [0.98, 1.50, -1.22], hold: [0.14, -0.46, 0.10], fill: 0.64,
+    parts: [['Stock', 'Stock', -1], ['Sight', 'Sight', -1], ['Scope', 'Scope', -1], ['Receiver', 'Receiver', -1], ['Forend', 'Handguard', -1], ['Tip', 'Muzzle', -1], ['Grip', 'Grip', 1], ['Magazine', 'Magazine', 1], ['Bipod', 'Bipod', 1]],
+  },
 ];
 GUNS.forEach((g, i) => { g.no = String(i + 1).padStart(2, '0'); g.info = [...armory, ...projects].find((p) => p.id === g.id); });
 
-const OPEN = { p: vec(-0.42, 1.50, 0.92), t: vec(0.20, 1.17, -3.2), wide: 0.70, tall: [0.74, 0.12] }; // tall: sideways shift of eye and target on a phone
+const OPEN = { p: vec(-0.42, 1.50, 0.92), t: vec(0.20, 1.17, -3.2), wide: 0.70, tall: [0, 0.62], slim: 0.51 }; // tall: sideways shift of eye and target on a phone, slim: share of the width that stays in view there
 const DOOR = { p: vec(-1.05, 1.46, -0.55), t: vec(-1.36, 1.34, -3.2), wide: 0.46, tall: [-0.14, -0.40], lamp: -0.30 }; // lamp: where the flashlight rests, from the middle of the picture
 
 // renderer and passes
@@ -88,7 +99,7 @@ const LAMPS = [
   { a: [1.25, 2.42, -1.95], b: [1.25, 2.42, -1.95], d: aim([1.25, 2.42, -1.95], [1.07, 1.82, -3.14]), c: [1, 0.95, 0.86], k: 2.4, w: 0.22, soft: 1 },
   { a: [1.86, 2.04, -2.645], b: [1.86, 2.04, -1.595], d: aim([1.86, 2.04, -2.12], [2.30, 0.70, -1.95]), c: [1, 0.90, 0.74], k: 2.4, w: 1.05, soft: 1 },
   { a: [1.36, 1.588, -1.45], b: [1.36, 1.588, -1.45], d: vec(0, -1, 0), c: [1, 0.80, 0.54], k: 5.2, w: 0.98, soft: 0.55 },
-  { a: [-1.72, 2.34, -2.985], b: [-1.72, 2.34, -2.985], d: aim([-1.72, 2.34, -2.985], [-1.62, 0, -1.90]), c: [1, 0.72, 0.42], k: 0.85, w: 1.3, soft: 1 },
+  { a: [-1.20, 2.40, -2.935], b: [-1.20, 2.40, -2.935], d: aim([-1.20, 2.40, -2.935], [-1.62, 0, -2.50]), c: [1, 0.79, 0.54], k: 1.25, w: 1.3, soft: 1 },
 ];
 const SHADE = { x: -0.93, y: 0.37, w: 3.1, h: 1.9, z: R0.wall + 0.034 };
 const U = {
@@ -242,13 +253,6 @@ RIMS.forEach(([c, k], i) => lamp(handLights, c, k, [0, 0, 0], [0, 0, 0], 0.5, 1,
 
 const calm = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', CALM); };
 const clay = new THREE.MeshStandardMaterial({ color: 0x5f5c57, roughness: 0.82, metalness: 0 });
-const dark = new THREE.MeshStandardMaterial({ color: 0x15181b, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-const wire = new THREE.LineBasicMaterial({ color: 0xe8e6e1, transparent: true, opacity: 0.32 });
-function edges(geometry) {
-  const ix = geometry.index, n = geometry.attributes.position.count, seen = new Set(), out = [];
-  for (let i = 0; i < ix.count; i += 3) for (let k = 0; k < 3; k++) { const a = ix.getX(i + k), b = ix.getX(i + (k + 1) % 3), key = Math.min(a, b) * n + Math.max(a, b); if (!seen.has(key)) { seen.add(key); out.push(a, b); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', geometry.attributes.position); g.setIndex(out); return g;
-}
 for (const g of GUNS) {
   const body = new THREE.Group(), size = vec(), centre = vec(); body.add(g.model); body.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(body); box.getSize(size); box.getCenter(centre); g.model.position.sub(centre); g.length = size.x;
@@ -296,7 +300,7 @@ U.shadeA.value = shade[0].texture; U.shadeB.value = shade[1].texture;
 // state
 const cam = new THREE.PerspectiveCamera(43, 16 / 9, 0.05, 30);
 let W = 1, H = 1, R = 10, sharp = Math.min(devicePixelRatio || 1, 1.5), fine = sharp, tall = 0; // sharp: size the room is drawn at, fine: the gun and the page
-const S = { a: 0, b: 0, beam: 0, ex: 2.5, cam: 0, k: 0, x: 1, y: 1 }; // lamp power, exposure, camera travel, gun travel, the two wipes
+const S = { a: 0, b: 0, beam: 0, ex: 2.5, cam: 0, k: 0, x: 1 }; // lamp power, exposure, camera travel, gun travel, the wipe to clay
 const mouse = new THREE.Vector2(), sway = new THREE.Vector2(), spin = { yaw: 0, pitch: 0, vy: 0, vp: 0 };
 let gun = null, view = null, hot = null, turning = null, mode = 'finished', roomDirty = true, busy = false, ready = false;
 const held = { p: vec(), q: new THREE.Quaternion(), dist: 1 };
@@ -314,7 +318,7 @@ function resize() {
   roomDirty = true;
 }
 // half the picture's width at one metre: full on wide screens, only the guns on a phone
-const spread = (v) => { const s = lerp(v.wide, v.wide * 0.36, tall); return Math.min(s, v.wide) / Math.min(cam.aspect, 16 / 9); };
+const spread = (v) => { const s = lerp(v.wide, v.wide * (v.slim || 0.36), tall); return Math.min(s, v.wide) / Math.min(cam.aspect, 16 / 9); };
 function shot(v, out) { out.p.copy(v.p); out.t.copy(v.t); if (v.tall) { out.p.x += v.tall[0] * tall; out.t.x += v.tall[1] * tall; } out.up = spread(v); return out; }
 const A = { p: vec(), t: vec() }, Z = { p: vec(), t: vec() }, now = { p: vec(), t: vec() };
 function moveCamera(time) {
@@ -351,12 +355,10 @@ function frameTag() {
 
 // picking up, putting back, and the door
 function setMode(next, quick) {
-  mode = next; const [x, y] = { finished: [1, 1], clay: [0, 1], wire: [0, 0] }[mode];
-  if (mode === 'wire') { lines(gun); wire.opacity = clamp(22000 / gun.meshes.reduce((n, m) => n + m.mesh.geometry.index.count / 3, 0), 0.1, 0.32); } // fainter on denser guns, or they fill in white
-  gsap.to(S, { x, y, duration: quick ? 0 : 0.9, ease: 'power3.inOut', overwrite: 'auto' });
+  mode = next;
+  gsap.to(S, { x: mode === 'clay' ? 0 : 1, duration: quick ? 0 : 0.9, ease: 'power3.inOut', overwrite: 'auto' });
   for (const t of $$('[data-mode]')) t.classList.toggle('is-on', t.dataset.mode === mode);
 }
-function lines(g) { for (const m of g.meshes) if (!m.lines) { m.lines = new THREE.LineSegments(edges(m.mesh.geometry), wire); m.lines.visible = false; m.lines.frustumCulled = false; m.mesh.add(m.lines); } }
 const dim = (a, b, ex, duration) => gsap.to(S, { a, b, ex, duration, ease: 'power2.inOut' });
 function pickUp(next) {
   if (view || busy || !next || !ready) return;
@@ -448,9 +450,9 @@ function placeLabels() {
   gun.labels.forEach((p, i) => { p.i = i; [p.x, p.y] = toScreen(gun.body.localToWorld(v.copy(p.at))); });
   for (const side of [-1, 1]) {
     const row = gun.labels.filter((p) => p.side === side).sort((p, q) => p.x - q.x), gap = 20 * R;
-    row.forEach((p) => { p.tx = Math.min(cx + (p.x - cx) * (side < 0 ? 1.22 : 0.9), W - 18 * R); });
+    row.forEach((p) => { p.tx = Math.min(cx + (p.x - cx) * (side < 0 ? 1.22 : 0.9), W - (side < 0 ? 18 : 49) * R); });
     for (let n = 0; n < 8; n++) for (let i = 1; i < row.length; i++) { const over = gap - (row[i].tx - row[i - 1].tx); if (over > 0) { row[i].tx += over / 2; row[i - 1].tx -= over / 2; } }
-    row.forEach((p) => { p.ty = side < 0 ? cy - 36 * R + Math.abs(p.tx - cx) * 0.26 : cy + 22 * R; });
+    row.forEach((p) => { p.ty = side < 0 ? cy - 36 * R + Math.abs(p.tx - cx) * 0.26 : cy + (gun.low || 22) * R; });
   }
   for (const p of gun.labels) {
     if (p.lx === null) { p.lx = p.tx; p.ly = p.ty; }
@@ -482,18 +484,19 @@ function drawGuns(rt, which) {
   const hand = which === 'hand'; // the shadows of guns on the wall never change, so they are drawn once
   for (const g of GUNS) g.body.visible = hand === (g === gun);
   for (const [l, p] of wallLights) l.intensity = p * S.a * (hand ? 1 - S.k : 1);
-  for (const [l, p] of handLights) l.intensity = hand ? p * S.k : 0;
+  const lit = hand && gun.lit || 1;
+  for (const [l, p] of handLights) l.intensity = hand ? p * S.k * lit : 0;
   if (hand || wallStale) { renderer.shadowMap.needsUpdate = true; for (const [l] of hand ? handLights : wallLights) l.shadow.needsUpdate = true; if (!hand) wallStale = false; }
-  const w = rt.width, h = rt.height, cut = hand ? [0, Math.round(S.x * w), Math.round(S.y * w), w] : [0, w];
+  const w = rt.width, h = rt.height, cut = hand ? [0, Math.round(S.x * w), w] : [0, w];
   if (hand) rt.scissorTest = true;
   for (let i = 0; i < cut.length - 1; i++) {
     if (cut[i + 1] <= cut[i]) continue;
-    for (const g of GUNS) if (g.body.visible) for (const m of g.meshes) { m.own.envMapIntensity = hand ? lerp(0.95, 3.2, S.k) : 0.95 * S.a; m.mesh.material = i === 0 ? m.own : i === 1 ? clay : dark; if (m.lines) m.lines.visible = i === 2; }
+    for (const g of GUNS) if (g.body.visible) for (const m of g.meshes) { m.own.envMapIntensity = hand ? lerp(0.95, 3.2 * lit, S.k) : 0.95 * S.a; m.mesh.material = i === 0 ? m.own : clay; }
     if (hand) rt.scissor.set(cut[i], 0, cut[i + 1] - cut[i], h);
     renderer.setRenderTarget(rt); renderer.render(rack, cam);
   }
   rt.scissorTest = false;
-  for (const g of GUNS) { g.body.visible = true; for (const m of g.meshes) { m.mesh.material = m.own; if (m.lines) m.lines.visible = false; } }
+  for (const g of GUNS) { g.body.visible = true; for (const m of g.meshes) m.mesh.material = m.own; }
 }
 function drawRoom() {
   U.beam.value = S.beam;
@@ -536,8 +539,8 @@ function frame() {
 
 // draw the held view once in the dark, so the first pick-up does not wait for the graphics card
 function warm() {
-  gun = GUNS[0]; view = OPEN; S.k = 0.5; S.x = 0.3; S.y = 0.6; moveCamera(0); aimHand(); poseGuns(0, 0); drawRoom(); drawGuns(rtGun, 'hand');
-  gun = view = null; S.k = 0; S.x = S.y = 1; wallStale = true; roomDirty = true;
+  gun = GUNS[0]; view = OPEN; S.k = 0.5; S.x = 0.3; moveCamera(0); aimHand(); poseGuns(0, 0); drawRoom(); drawGuns(rtGun, 'hand');
+  gun = view = null; S.k = 0; S.x = 1; wallStale = true; roomDirty = true;
 }
 
 // start: reflections from the room itself, then the lamps stutter on
@@ -549,7 +552,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
   U.power.value.set(1, 1); U.amb.value = 0.5; for (const [m, look] of bulbs) m.color.setRGB(...look.glow); renderer.autoClear = true; eye.update(renderer, room); renderer.autoClear = false; U.amb.value = 0;
   room.environment = rack.environment = pmrem.fromCubemap(cube.texture).texture; cube.dispose(); }
 warm();
-{ const spare = [clay, dark].map((m) => { const o = new THREE.Mesh(sheet, m); o.castShadow = o.receiveShadow = true; rack.add(o); return o; }).concat(rack.add(new THREE.LineSegments(sheet, wire)).children.at(-1)); await renderer.compileAsync(rack, cam); spare.forEach((o) => rack.remove(o)); }
+{ const spare = new THREE.Mesh(sheet, clay); spare.castShadow = spare.receiveShadow = true; rack.add(spare); await renderer.compileAsync(rack, cam); rack.remove(spare); }
 document.body.classList.remove('is-loading');
 frame();
 gsap.timeline({ delay: 0.25, onComplete() { ready = true; window.ready = true; } })

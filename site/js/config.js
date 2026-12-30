@@ -75,6 +75,14 @@ export const projects = [
 // On the armory wall only; the main page lists the projects above.
 export const armory = [
   {
+    ...projects.find((p) => p.id === 'p226'),
+    specs: [
+      ['Triangles', '195,249', 'with optic, light and compensator'],
+      ['Textures', '4096 × 4096', null],
+      ['Software', 'Blender, Substance 3D Painter, Unreal Engine', null],
+    ],
+  },
+  {
     id: 'ak103',
     title: 'AK-103',
     specs: [

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../site/workbench/js/GLTFLoader.js';
 import { MeshoptDecoder } from '../../site/workbench/js/meshopt_decoder.module.js';
-import { hooks, pegs, G, S1, slats, louv, decals, KEY, keyLen, PEN, CAGE, X, B, looks, dress, furnish, rnd } from './room.js';
+import { hooks, pegs, G, S1, slats, louv, decals, KEY, keyLen, PEN, CAGE, X, B, looks, blockers, dress, furnish, stock, rnd } from './room.js';
 
 const N = +(new URLSearchParams(location.search).get('n') || 1400);
 const v3 = (...a) => new THREE.Vector3(...a);
@@ -15,12 +15,13 @@ const src = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
 src.updateMatrixWorld(true);
 dress(src);
 furnish();
+{ const [can, rifleCase, bench, door] = await Promise.all(['can', 'case', 'bench', 'door'].map(async (k) => (await new GLTFLoader().loadAsync(`props/${k}.glb`)).scene)); stock({ 'can-a': can, 'can-b': can, case: rifleCase, bench, door }); }
 S1.updateMatrixWorld(true);
 
 /* where light is gathered: faces get a patch in the sheet, small parts one point per corner */
 const SHEET = 2048, charts = [], verts = [], parts = {}, seen = new Map();
 const meshes = []; S1.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) meshes.push(o); });
-const chart = (o, c, du, dv, n, w, h, px) => { const k = { p: c.applyMatrix4(o.matrixWorld), du: du.transformDirection(o.matrixWorld).multiplyScalar(w), dv: dv.transformDirection(o.matrixWorld).multiplyScalar(h), n: n.transformDirection(o.matrixWorld), w: Math.max(2, Math.round(w * px)), h: Math.max(2, Math.round(h * px)), sw: w, sh: h }; charts.push(k); return k; };
+const chart = (o, c, du, dv, n, w, h, px) => { const k = { p: c.applyMatrix4(o.matrixWorld), du: du.transformDirection(o.matrixWorld).multiplyScalar(w), dv: dv.transformDirection(o.matrixWorld).multiplyScalar(h), n: n.transformDirection(o.matrixWorld), w: Math.max(2, Math.round(w * px)), h: Math.max(2, Math.round(h * px)), sw: w, sh: h, fill: looks[o.material.name]?.fill || 0 }; charts.push(k); return k; };
 for (const o of meshes) {
   const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = g.attributes.position, Nn = g.attributes.normal, U = g.attributes.uv, E = g.attributes.edge, nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
   const box = o.geometry.userData.box, plane = o.geometry.userData.plane || (o.userData.decal && [o.userData.decal.w, o.userData.decal.h, 90]), name = o.material.name, list = (parts[name] ||= []), axis = [v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1)];
@@ -34,7 +35,7 @@ for (const o of meshes) {
     q.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const p = q.toArray(); q.fromBufferAttribute(Nn, i).applyMatrix3(nm).normalize(); const n = q.toArray();
     const key = [name, ...p.map((x) => Math.round(x * 2e4)), ...n.map((x) => Math.round(x * 120)), Math.round(U.getX(i) * 8e3), Math.round(U.getY(i) * 8e3), c ? charts.indexOf(c) : -1, E && E.getX(i) > 0.5 ? 1 : 0].join();
     let at = seen.get(key);
-    if (at === undefined) { at = verts.length; seen.set(key, at); verts.push({ back: looks[name]?.back, p, n, u: U.getX(i), v: U.getY(i), e: E && E.getX(i) > 0.5 ? 1 : 0, c, s, t, d }); }
+    if (at === undefined) { at = verts.length; seen.set(key, at); verts.push({ back: looks[name]?.back, fill: looks[name]?.fill || 0, p, n, u: U.getX(i), v: U.getY(i), e: E && E.getX(i) > 0.5 ? 1 : 0, c, s, t, d }); }
     list.push(at);
   }
 }
@@ -56,18 +57,18 @@ const data = (a) => { const t = new THREE.DataTexture(a, SHEET, H, THREE.RGBAFor
 
 /* lamps */
 const spot = (c, k, ang, pen, size) => { const l = new THREE.SpotLight(new THREE.Color(...c), k, 0, ang, pen, 2); l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.camera.near = 0.04; l.shadow.camera.far = 9; S1.add(l, l.target); return l; };
-const K1 = spot(KEY, 8.5, 1.12, 1, 2048), K2 = spot(KEY, 2.4, 1.05, 1, 1024), K3 = spot([1, 0.80, 0.54], 5.2, 0.98, 0.55, 1024), K4 = spot([1, 0.72, 0.42], 0.85, 1.3, 1, 1024), K5 = spot([1, 0.95, 0.86], 4.6, 0.46, 1, 1024), K6 = spot([1, 0.95, 0.86], 2.4, 0.22, 1, 512), VP = spot([1, 1, 1], 1, 1.3, 1, 512);
+const K1 = spot(KEY, 8.5, 1.12, 1, 2048), K2 = spot(KEY, 2.4, 1.05, 1, 1024), K3 = spot([1, 0.80, 0.54], 5.2, 0.98, 0.55, 1024), K4 = spot([1, 0.79, 0.54], 1.25, 1.3, 1, 1024), K5 = spot([1, 0.95, 0.86], 4.6, 0.46, 1, 1024), K6 = spot([1, 0.95, 0.86], 2.4, 0.22, 1, 512), VP = spot([1, 1, 1], 1, 1.3, 1, 512);
 const j = (k) => (rnd() - 0.5) * k;
 const lamps = [
   { l: K1, g: 0, set() { const x = j(keyLen); K1.position.set(0.62 + x, 2.43, B + 0.72 + j(0.05)); K1.target.position.set(0.62 + x, 1.15, B + 0.02); } },
   { l: K2, g: 1, set() { const z = j(1.05); K2.position.set(X - 0.54, 2.04, -2.12 + z); K2.target.position.set(X - 0.1, 0.7, -1.95 + z); } },
   { l: K3, g: 1, set() { const a = rnd() * 6.283, R = Math.sqrt(rnd()) * 0.05; K3.position.set(PEN.x + Math.cos(a) * R, PEN.y - 0.012, PEN.z + Math.sin(a) * R); K3.target.position.set(PEN.x, 0, PEN.z); } },
-  { l: K4, g: 1, set() { K4.position.set(CAGE.x + j(0.08), CAGE.y - 0.02, B + 0.2 + rnd() * 0.03); K4.target.position.set(CAGE.x + 0.1, 0, B + 1.3); } },
+  { l: K4, g: 1, set() { K4.position.set(CAGE.x + j(0.08), CAGE.y - 0.02, B + 0.25 + rnd() * 0.03); K4.target.position.set(CAGE.x - 0.42, 0, B + 0.7); } },
   { l: K5, g: 0, set() { K5.position.set(-0.25 + rnd() * 0.16, 2.42, B + 1.15 + rnd() * 0.1); K5.target.position.set(-0.02, 1.80, B + 0.06); } },
   { l: K6, g: 0, set() { K6.position.set(1.20 + rnd() * 0.1, 2.42, B + 1.2 + rnd() * 0.1); K6.target.position.set(1.07, 1.82, B + 0.06); } },
 ];
 const flux = lamps.slice(0, 4).map(({ l }) => l.intensity * Math.PI * (1 - Math.cos(l.angle))), FT = flux.reduce((a, b) => a + b), GI = 1.5;
-const rc = new THREE.Raycaster(), occl = meshes.filter((o) => o.geometry.attributes.position.count < 3000 && !/decal|glow|mesh|prop/.test(o.material.name));
+const rc = new THREE.Raycaster(), occl = meshes.filter((o) => o.geometry.attributes.position.count < 3000 && !/decal|glow|mesh|prop/.test(o.material.name)).concat(blockers);
 const cosDir = (n) => { const a = rnd() * 6.283, z = Math.sqrt(1 - rnd()), s = Math.sqrt(1 - z * z), t = Math.abs(n.y) < 0.9 ? v3(0, 1, 0) : v3(1, 0, 0), b = t.cross(n).normalize(), c = n.clone().cross(b); return n.clone().multiplyScalar(z).addScaledVector(b, Math.cos(a) * s).addScaledVector(c, Math.sin(a) * s).normalize(); };
 function bounce() {
   let u = rnd() * FT, k = 0; while (u > flux[k]) u -= flux[k++];
@@ -107,6 +108,8 @@ console.log('passes', N, 'in', Math.round(performance.now() - t0), 'ms');
 /* write it out; light is stored as its cube root over a ceiling of 24 */
 const TOP = 24, enc = (x) => Math.min(255, Math.max(0, Math.round(Math.cbrt(x / N / TOP) * 255 + Math.random() - 0.5)));
 const light = sum.map((t) => { const a = new Float32Array(SHEET * H * 4); r.readRenderTargetPixels(t, 0, 0, SHEET, H, a); return a; });
+const fillOf = (k, n) => N * k * Math.max(0, n.y * 0.4 + n.z * 0.92);
+for (const c of charts) if (c.fill) for (let y = c.y - 1; y <= c.y + c.h; y++) for (let x = c.x - 1; x <= c.x + c.w; x++) for (let q = 0; q < 3; q++) light[0][(y * SHEET + x) * 4 + q] += fillOf(c.fill, c.n) * KEY[q];
 let peak = 0; for (const a of light) for (let i = 0; i < SHEET * SHEET * 4; i++) if (i % 4 < 3) peak = Math.max(peak, a[i] / N); console.log('brightest', peak.toFixed(1));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, webp = (c, q) => new Promise((f) => c.toBlob(f, 'image/webp', q));
 for (const g of [0, 1]) { const c = canvas(SHEET, SHEET), k = c.getContext('2d'), im = k.createImageData(SHEET, SHEET); for (let y = 0; y < SHEET; y++) for (let x = 0; x < SHEET; x++) { const i = (y * SHEET + x) * 4, o = ((SHEET - 1 - y) * SHEET + x) * 4; for (let q = 0; q < 3; q++) im.data[o + q] = enc(light[g][i + q]); im.data[o + 3] = 255; } k.putImageData(im, 0, 0); await save(`light-${'ab'[g]}.webp`, await webp(c, 0.96)); }
@@ -115,7 +118,7 @@ for (const g of [0, 1]) { const c = canvas(SHEET, SHEET), k = c.getContext('2d')
 for (const v of verts) if (v.d) { v.u = v.d.r[0] + v.u * v.d.r[2]; v.v = v.d.r[1] + v.v * v.d.r[3]; }
 const names = Object.keys(parts), index = new Uint32Array(names.reduce((a, n) => a + parts[n].length, 0)), groups = []; let o = 0; for (const n of names) { index.set(parts[n], o); groups.push([n, o, parts[n].length]); o += parts[n].length; }
 const V = verts.length, F32 = (n) => new Float32Array(n), out = { pos: F32(V * 3), uv: F32(V * 2), nor: new Int8Array(V * 4), lit: new Uint16Array(V * 2), la: new Uint8Array(V * 4), lb: new Uint8Array(V * 4) };
-verts.forEach((v, i) => { out.pos.set(v.p, i * 3); out.uv.set([v.u, v.v], i * 2); out.nor.set(v.n.map((x) => Math.round(x * 127)), i * 4); if (v.c) out.lit.set([(v.c.x + 0.5 + v.s * (v.c.w - 1)) / SHEET * 65535, (v.c.y + 0.5 + v.t * (v.c.h - 1)) / SHEET * 65535], i * 2); else { const k = at(v.g) * 4; for (let q = 0; q < 3; q++) { out.la[i * 4 + q] = enc(light[0][k + q]); out.lb[i * 4 + q] = enc(light[1][k + q]); } } out.la[i * 4 + 3] = v.e * 255; out.lb[i * 4 + 3] = v.c ? 0 : 255; });
+verts.forEach((v, i) => { out.pos.set(v.p, i * 3); out.uv.set([v.u, v.v], i * 2); out.nor.set(v.n.map((x) => Math.round(x * 127)), i * 4); if (v.c) out.lit.set([(v.c.x + 0.5 + v.s * (v.c.w - 1)) / SHEET * 65535, (v.c.y + 0.5 + v.t * (v.c.h - 1)) / SHEET * 65535], i * 2); else { const k = at(v.g) * 4, soft = fillOf(v.fill, v3(...v.n)); for (let q = 0; q < 3; q++) { out.la[i * 4 + q] = enc(light[0][k + q] + soft * KEY[q]); out.lb[i * 4 + q] = enc(light[1][k + q]); } } out.la[i * 4 + 3] = v.e * 255; out.lb[i * 4 + 3] = v.c ? 0 : 255; });
 const sg = louv.index ? louv.toNonIndexed() : louv, S = slatM.length, slat = { spos: new Float32Array(sg.attributes.position.array), snor: new Float32Array(sg.attributes.normal.array), suv: new Float32Array(sg.attributes.uv.array), smat: F32(S * 16), sl: new Uint8Array(S * 24) };
 slatM.forEach((m, i) => { m.toArray(slat.smat, i * 16); for (let k = 0; k < 3; k++) for (const g of [0, 1]) { const a = at(slatAt + i * 3 + k) * 4; for (let q = 0; q < 3; q++) slat.sl[i * 24 + g * 12 + k * 4 + q] = enc(light[g][a + q]); } });
 const vol = new Uint8Array(volN * 8); for (let i = 0; i < volN; i++) for (const g of [0, 1]) for (let q = 0; q < 3; q++) vol[g * volN * 4 + i * 4 + q] = enc(light[g][at(volAt + i) * 4 + q]);

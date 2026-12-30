@@ -26,6 +26,26 @@ const group = (x, y, z, ry = 0, par = S1) => { const g = new THREE.Group(); g.po
 const decals = [];
 const decal = (text, w, h, x, y, z, ry = 0, par = S1, color = 'rgba(214,206,180,.72)', font, rx = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.decal); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.castShadow = false; o.userData.decal = { text, w, h, color }; decals.push(o); par.add(o); return o; };
 
+// modelled props: props/build.py makes them, stock() puts them in place. rnd() is run on so the rest of the room keeps its look.
+// fill: a little light from where the visitor stands, or their fronts would be black
+const slots = [], LOOK = { bench: { env: .3, dust: .15, fill: 0 }, door: { fill: .10 } };
+const prop = (kind, x, y, z, ry, par, k) => { const A = group(x, y, z, ry, par); slots.push([kind, A]); for (let i = 0; i < k; i++) rnd(); return A; };
+const can = (x, y, z, ry, skin = 'a', par = S1) => prop('can-' + skin, x, y, z, ry, par, 8);
+const blockers = []; // plain boxes where the bounced light stops at a modelled prop
+const blocker = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); o.position.set(x, y, z); o.updateMatrixWorld(); blockers.push(o); };
+export function stock(models) {
+  for (const kind in models) for (const [k, A] of slots) {
+    if (k !== kind) continue; const name = 'prop_' + kind;
+    if (!mats[name]) { mats[name] = new THREE.MeshBasicMaterial(); mats[name].name = name; looks[name] = { prop: 1, src: kind, env: .45, wear: 0, dust: .3, two: 0, cut: 0, fill: .05, ...LOOK[kind] }; }
+    models[kind].traverse((o) => {
+      if (!o.isMesh) return; if (!o.name.startsWith('flat')) { add(o.geometry, mats[name], 0, 0, 0, A); return; }
+      // a big plain face: laid out facing z, so it gets its own patch in the light sheet
+      const g = o.geometry.clone(), up = g.attributes.normal.getY(0) > .9, c = v3(), s = v3(); g.computeBoundingBox(); g.boundingBox.getCenter(c); g.translate(-c.x, -c.y, -c.z); if (up) g.rotateX(Math.PI / 2);
+      g.computeBoundingBox(); g.boundingBox.getSize(s); g.userData.plane = [s.x, s.y, 136]; add(g, mats[name], c.x, c.y, c.z, A, up ? -Math.PI / 2 : 0);
+    });
+  }
+}
+
 /* the room: 4.8 wide, 7 deep, 2.8 high */
 const X = 2.4, B = -3.2, F = 3.8, C = 2.8;
 const shell = (w, h, name, p, rot, alb, px) => { const g = new THREE.PlaneGeometry(w, h); g.userData.plane = [w, h, px]; const o = new THREE.Mesh(g, mats[name] || mat(name, name, lin(1, 1, 1), { wear: 0, dust: 0, env: .1, fit: 1, p: { shadowSide: THREE.DoubleSide } })); o.position.set(...p); o.rotation.set(...rot); o.castShadow = true; o.userData.alb = alb; S1.add(o); return o; };
@@ -33,8 +53,9 @@ shell(4.8, C, 'back', [0, C / 2, B], [0, 0, 0], [.16, .17, .13], 160); shell(7, 
 shell(4.8, 7, 'floor', [0, 0, .3], [-Math.PI / 2, 0, 0], [.14, .13, .115], 130); shell(4.8, 7, 'ceil', [0, C, .3], [Math.PI / 2, 0, 0], [.17, .16, .14], 60);
 const conc = mats.ceil;
 for (const z of [-1.75, .55, 2.6]) { const g = rbox(4.8, .26, .3, .012); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4.8, uv.getY(i) / 7); add(g, conc, 0, C - .13, z); }
-// duct along the left, banded
-{ const pr = []; for (let i = 0; i <= 140; i++) { const t = i / 140 * 7, b = Math.abs(((t + .3) % .95) - .475) < .022 ? .016 : 0, s = .0025 * Math.sin(t * 60); pr.push(new THREE.Vector2(.19 + b + s, t)); } const g = finish(new THREE.LatheGeometry(pr, 40)); add(g, M.galv, -1.62, 2.31, F, S1, -Math.PI / 2); for (const z of [-2.5, -.6, 1.3]) { for (const s of [-1, 1]) cyl(.006, .5, M.black, -1.62 + s * .2, 2.55, z); box(.42, .02, .035, M.black, -1.62, 2.105, z); } }
+// duct along the left, banded, clear of the door and resting on hangers
+const DUCT = { x: -1.62, y: 2.50, hung: [-1.4, .3, 2.0] };
+{ const pr = []; for (let i = 0; i <= 140; i++) { const t = i / 140 * 7, b = Math.abs(((t + .3) % .95) - .475) < .022 ? .016 : 0, s = .0025 * Math.sin(t * 60); pr.push(new THREE.Vector2(.19 + b + s, t)); } const g = finish(new THREE.LatheGeometry(pr, 40)); add(g, M.galv, DUCT.x, DUCT.y, F, S1, -Math.PI / 2); for (const z of DUCT.hung) { for (const s of [-1, 1]) cyl(.007, .56, M.galv, DUCT.x + s * .232, 2.52, z); box(.52, .026, .045, M.grey, DUCT.x, DUCT.y - .219, z); } }
 for (const [y, ra] of [[2.52, .018], [2.45, .012], [2.40, .012]]) cyl(ra, 7, M.galv, X - .05, y, .3, 'z'); for (const z of [-2.2, -.7, .8]) box(.05, .2, .03, M.black, X - .03, 2.46, z);
 box(.07, .16, .12, M.grey, X - .035, 2.22, -2.92); cyl(.012, .22, M.galv, X - .04, 2.4, -2.92);
 
@@ -55,9 +76,7 @@ const pegs = [[.44, 1.45], [.44, 1.17], [.44, .89]]; for (const [x, y] of pegs) 
 { const n = 15, w = gw - .1; box(w, .05, .10, M.black, 0, .52, .085, G, .004); for (let i = 0; i < n; i++) { const x = -w / 2 + w / n * (i + .5); for (const s of [-1, 1]) box(.012, .055, .075, M.rubber, x + s * .026, .525, .165, G, .004); box(w / n - .012, .085, .012, M.black, x, -.255, .335, G, .003); box(.01, .12, .27, M.black, x - w / n / 2, -.25, .2, G, .003); } box(w, .03, .32, M.wood, 0, -.32, .19, G, .004); box(w, .05, .30, M.black, 0, -.355, .19, G, .004); }
 
 /* blast door, back left */
-{ const D = group(-1.72, 0, B); box(1.12, .1, .12, M.black, 0, 2.16, .04, D, .006); for (const s of [-1, 1]) box(.1, 2.12, .12, M.black, s * .51, 1.06, .04, D, .006); box(.92, 2.02, .075, M.door, 0, 1.05, .055, D, .01); for (const y of [.32, .86, 1.5, 1.86]) box(.84, .045, .03, M.door, 0, y, .105, D, .005); for (const s of [-.36, .36]) box(.045, 1.9, .03, M.door, s, 1.05, .1, D, .005);
-  for (const y of [.35, 1.75]) { cyl(.028, .2, M.galv, -.47, y, .115, 'y', D); box(.14, .1, .03, M.black, -.4, y, .105, D); } const wh = new THREE.Mesh(finish(new THREE.TorusGeometry(.15, .013, 10, 40)), M.black); wh.position.set(0, 1.18, .2); wh.castShadow = true; D.add(wh); for (const a of [0, 1, 2]) { const s = cyl(.009, .3, M.black, 0, 1.18, .2, 'y', D); s.rotation.z = a * Math.PI / 3 + .3; } cyl(.034, .13, M.black, 0, 1.18, .15, 'z', D);
-  decal('ARMORY', .44, .11, 0, 1.68, .094, 0, D, 'rgba(224,216,188,.78)');  }
+prop('door', -1.72, 0, B, 0, S1, 38); blocker(1.12, 2.2, .09, -1.72, 1.1, B + .05);
 
 /* arms lockers, left wall */
 const perf = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const k = c.getContext('2d'); k.fillStyle = '#fff'; k.fillRect(0, 0, 512, 512); k.fillStyle = '#000'; const s = 32; for (let i = 0; i <= 16; i++) for (let j = 0; j <= 32; j++) { const x = i * s + (j % 2) * s / 2, y = j * s / 2; k.beginPath(); k.moveTo(x, y - 11); k.lineTo(x + 11, y); k.lineTo(x, y + 11); k.lineTo(x - 11, y); k.fill(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
@@ -69,17 +88,16 @@ locker(-2.3, .03, .5); locker(-1.34, .75, .04); locker(-.38, .04, .03);
 ['04', '05', '06'].forEach((t, i) => decal(t, .13, .075, -X + .22 + .212, 1.985 - .07, -2.3 + i * .96 - .0, Math.PI / 2));
 
 /* ammo cans, cases, crate */
-function can(x, y, z, ry, k = 1, par = S1, txt) { const A = group(x, y, z, ry, par); A.scale.setScalar(k); box(.14, .155, .275, M.can, 0, .0775, 0, A, .008); box(.15, .022, .285, M.can, 0, .166, 0, A, .006); box(.07, .085, .012, M.can, 0, .12, .144, A, .003); tube([[0, .178, -.07], [0, .2, -.066], [0, .204, 0], [0, .2, .066], [0, .178, .07]], .0045, M.black, A, 20); for (const s of [-1, 1]) { const d = decal(txt || '5.56', .13, .04, s * .0715, .095, .02, s * Math.PI / 2, A, 'rgba(214,190,96,.8)'); decal('BALL', .085, .022, s * .0715, .055, .02, s * Math.PI / 2, A, 'rgba(214,190,96,.7)'); } return A; }
 function hard(x, y, z, ry, w = 1.12, d = .36, h = .14, par = S1) { const A = group(x, y, z, ry, par); box(w, h * .6, d, M.poly, 0, h * .3, 0, A, .016); box(w, h * .4 - .004, d, M.poly, 0, h * .8 + .002, 0, A, .016); for (let i = 0; i < 5; i++) box(.05, .012, d * .8, M.poly, -w * .38 + i * w * .19, h + .003, 0, A, .005); for (const s of [-.36, -.12, .12, .36]) box(.055, .07, .016, M.poly, s * w, h * .58, d / 2 + .005, A, .004); tube([[-.07, h * .5, d / 2], [-.065, h * .5, d / 2 + .04], [.065, h * .5, d / 2 + .04], [.07, h * .5, d / 2]], .009, M.rubber, A, 20); return A; }
 function crate(x, y, z, ry, w = .62, h = .26, d = .36) { const A = group(x, y, z, ry); for (const s of [-1, 1]) { for (let i = 0; i < 2; i++) box(w, h / 2 - .006, .018, M.wood, 0, h / 4 + i * h / 2, s * d / 2, A, .003); for (const e of [-1, 1]) box(.05, h, .018, M.wood, e * (w / 2 - .06), h / 2, s * (d / 2 + .018), A, .003); box(.018, h, d, M.wood, s * w / 2, h / 2, 0, A, .003); } for (let i = 0; i < 3; i++) box(w + .02, .016, d / 3 - .004, M.wood, 0, h, -d / 3 + i * d / 3, A, .003); decal('7.62 x 51', .3, .07, 0, h * .55, d / 2 + .0105, 0, A, 'rgba(20,16,10,.8)'); return A; }
-can(-1.03, 0, -2.62, .06); can(-1.02, .18, -2.63, -.05); can(-1.21, 0, -2.58, -.1); can(-.84, 0, -2.6, .02, 1, S1, '9 MM');
+can(-1.03, 0, -2.62, .06); can(-1.02, .1925, -2.63, -.22, 'b'); can(-1.235, 0, -2.56, -.12, 'b'); can(-.80, 0, -2.58, -.34);
 hard(-2.0, 0, .62, 1.5, 1.1, .4, .15); hard(-1.98, .155, .52, 1.62, 1.0, .36, .13); crate(-1.75, 0, 1.25, .2);
 
 /* ammo crates in the middle with a long case on top */
 const TB = group(.95, 0, -1.25, -.10); { const put = (o, x, y, z, ry) => { TB.attach(o); o.position.set(x, y, z); o.rotation.set(0, ry, 0); return o; };
-  put(crate(0, 0, 0, 0, .74, .27, .42), -.39, 0, 0, .03); put(crate(0, 0, 0, 0, .74, .27, .42), .40, 0, .02, -.05); put(crate(0, 0, 0, 0, .74, .24, .40), .30, .285, .0, .07);
-  hard(-.02, .54, -.06, .05, 1.18, .30, .125, TB).rotation.z = 0; can(-.62, .286, .02, .5, 1, TB); can(-.42, .286, .03, .2, 1, TB, '9 MM');
-  for (let i = 0; i < 3; i++) { const m = group(.42 + i * .07, .545, .155, .25 * (i - 1), TB); box(.026, .022, .15, M.black, 0, .011, 0, m, .004); cyl(.0048, .026, M.brass, 0, .018, .078, 'z', m, 10); }
+  put(crate(0, 0, 0, 0, .74, .27, .42), -.39, 0, 0, .03); put(crate(0, 0, 0, 0, .74, .27, .42), .40, 0, .02, -.05); put(crate(0, 0, 0, 0, 1.18, .24, .40), .08, .278, .0, .05);
+  prop('case', .02, .526, -.04, .05, TB, 24); can(-.635, .278, .02, .10, 'a', TB); can(-.93, 0, -.16, .42, 'b', TB);
+  for (let i = 0; i < 3; i++) { const m = group(.43 + i * .07, .526, .152, .95 + .05 * (i - 1), TB); box(.026, .022, .15, M.black, 0, .011, 0, m, .004); cyl(.0048, .026, M.brass, 0, .018, .078, 'z', m, 10); }
   for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, R = .1 + rnd() * .55, c = cyl(.0049, .045, M.brass, -.15 + Math.cos(a) * R, .006, .42 + Math.sin(a) * R * .4, 'x', TB, 10); c.rotation.set(0, rnd() * 6.28, Math.PI / 2, 'YXZ'); } }
 
 /* lights you can see */
@@ -87,7 +105,7 @@ let lampNo = 0; const glow = (c, k, group) => { const m = new THREE.MeshBasicMat
 const KEY = [1, .90, .74], keyLen = 2.3; { const L = group(.62, 2.47, B + .72); box(keyLen + .1, .05, .17, M.enamel, 0, .03, 0, L, .008); for (const s of [-1, 1]) box(keyLen + .1, .012, .10, M.enamel, 0, .005, s * .1, L, .003, 0, s * .6); const t = add(new THREE.CylinderGeometry(.013, .013, keyLen, 14), glow(KEY, 15, 0), 0, -.012, 0, L, 0, 0, Math.PI / 2); t.castShadow = false; L.children.forEach((o) => o.castShadow = false); L.rotation.x = .28; for (const s of [-.9, .9]) cyl(.005, .3, M.black, .62 + s, 2.66, B + .72); }
 { const L = group(X - .52, 2.08, -2.12); box(.15, .05, 1.15, M.enamel, 0, .03, 0, L, .008); const t = add(new THREE.CylinderGeometry(.012, .012, 1.05, 14), glow(KEY, 6, 1), 0, -.006, 0, L, Math.PI / 2); L.children.forEach((o) => o.castShadow = false); L.rotation.z = -.35; for (const s of [-.5, .5]) cyl(.005, .7, M.black, X - .52, 2.45, -2.12 + s * .8); }
 const PEN = v3(1.36, 1.60, -1.45); { const pr = [[.018, .16], [.03, .15], [.034, .10], [.06, .085], [.13, .05], [.19, 0], [.194, -.006]].map((a) => new THREE.Vector2(...a)); const g = finish(new THREE.LatheGeometry(pr, 48)); add(g, M.enamel, PEN.x, PEN.y, PEN.z); const i = add(g, M.shadeIn, PEN.x, PEN.y - .002, PEN.z); const b = add(new THREE.SphereGeometry(.03, 20, 14), glow([1, .80, .52], 18, 1), PEN.x, PEN.y + .025, PEN.z); b.castShadow = i.castShadow = false; cyl(.004, .7, M.rubber, PEN.x, PEN.y + .5, PEN.z); }
-const CAGE = v3(-1.72, 2.36, B + .10); { const L = group(CAGE.x, CAGE.y + .02, B + .06); box(.2, .11, .05, M.black, 0, 0, -.03, L, .01); const b = add(new THREE.SphereGeometry(.036, 18, 12), glow([1, .74, .42], 6, 1), 0, 0, .035, L); b.scale.set(1.5, .8, .8); b.castShadow = false; for (const k of [-.06, -.02, .02, .06]) { const c = tube([[k, -.05, 0], [k, -.045, .06], [k, 0, .078], [k, .045, .06], [k, .05, 0]], .0028, M.black, L, 16); c.castShadow = false; } }
+const CAGE = v3(-1.20, 2.42, B + .24); { const L = group(CAGE.x, CAGE.y + .02, B + .20); box(.16, .11, .19, M.black, 0, 0, -.10, L, .01); const b = add(new THREE.SphereGeometry(.036, 18, 12), glow([1, .60, .27], .34, 1), 0, 0, .035, L); b.scale.set(1.5, .8, .8); b.castShadow = false; const hot = add(new THREE.SphereGeometry(.017, 16, 10), glow([1, .82, .56], 2.4, 1), 0, 0, .056, L); hot.scale.set(1.8, .85, .6); hot.castShadow = false; for (const k of [-.06, -.02, .02, .06]) { const c = tube([[k, -.05, 0], [k, -.045, .06], [k, 0, .078], [k, .045, .06], [k, .05, 0]], .0028, M.black, L, 16); c.castShadow = false; } }
 tube([[PEN.x, C - .02, PEN.z], [1.6, C - .06, -1.2], [2.0, C - .035, -1.5], [X - .02, C - .08, -1.55]], .005, M.rubber);
 
 
@@ -105,7 +123,12 @@ export function dress(src) {
     const m = new THREE.Mesh(g, mats[name]); m.castShadow = true; h.add(m); });
 }
 export function furnish() {
-  const b = group(X - .27, 0, -1.55, -Math.PI / 2); box(2.0, .045, .5, M.wood, 0, .88, 0, b, .005); for (const sx of [-.94, 0, .94]) for (const sz of [-.2, .2]) box(.06, .86, .06, M.black, sx, .43, sz, b); box(1.92, .02, .42, M.wood, 0, .3, 0, b); can(-.6, .31, 0, 1.4, 1, b); can(-.38, .31, .02, 1.6, 1, b, '9 MM'); can(.45, .31, 0, 1.5, 1, b, '.308'); 
+  const b = group(X - .27, 0, -1.55, -Math.PI / 2); prop('bench', 0, 0, 0, 0, b, 16); blocker(.5, .045, 2.0, X - .27, .88, -1.55); blocker(.42, .02, 1.92, X - .27, .3, -1.55); can(-.71, .31, 0, 1.4, 'a', b); can(-.355, .31, .02, 1.6, 'b', b); can(.45, .31, 0, 1.5, 'a', b); 
   const P = group(X, 1.12, -1.55, -Math.PI / 2); { const [w] = grid(4, 1, P); decal('02', .15, .085, 0, .914 + .115, .002, 0, P, 'rgba(226,218,190,.8)'); for (const [x, y] of [[-.55, .62], [0, .62], [.55, .62], [-.55, .3], [0, .3], [.55, .3]]) { box(.02, .02, .06, M.black, x, y, .05, P, .003); cyl(.0045, .1, M.rubber, x, y, .085, 'z', P, 10); } }
+  // collar where the duct goes through the wall, nuts under the hangers, conduit up from the door lamp
+  const ring = new THREE.LatheGeometry([[.188, 0], [.268, 0], [.268, .008], [.262, .012], [.214, .014], [.209, .018], [.209, .062], [.205, .066], [.188, .066]].map((a) => new THREE.Vector2(...a)), 48); add(finish(ring), M.galv, DUCT.x, DUCT.y, B, S1, Math.PI / 2);
+  for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4; cyl(.009, .012, M.grey, DUCT.x + Math.cos(a) * .240, DUCT.y + Math.sin(a) * .240, B + .016, 'z', S1, 6); }
+  for (const z of DUCT.hung) for (const s of [-1, 1]) { cyl(.013, .012, M.grey, DUCT.x + s * .232, 2.262, z, 'y', S1, 6); cyl(.022, .006, M.grey, DUCT.x + s * .232, C - .003, z, 'y', S1, 16); }
+  cyl(.010, C - 2.49, M.galv, CAGE.x, (C + 2.49) / 2, B + .05, 'y', S1, 12); cyl(.017, .024, M.grey, CAGE.x, 2.505, B + .05, 'y', S1, 12);
 }
-export { hooks, pegs, S1, slats, louv, decals, KEY, keyLen, PEN, CAGE, G, X, B, F, C };
+export { hooks, pegs, blockers, S1, slats, louv, decals, KEY, keyLen, PEN, CAGE, G, X, B, F, C };
