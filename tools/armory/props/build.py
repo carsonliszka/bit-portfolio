@@ -1,6 +1,6 @@
-# Step 2. blender --background --factory-startup -P build.py -- <can-a|can-b|case|bench|door> <work folder> [view]
-# Models an army .50 cal ammo can, a moulded rifle case, the workbench or the armory door and bakes its paint, wear and surface detail into three textures.
-# Writes can.glb, case.glb, bench.glb or door.glb (shape only) and <name>-c/-n/-o.png to the work folder, with view also two preview renders. can-a: yellow stencil, can-b: paper label.
+# Step 2. blender --background --factory-startup -P build.py -- <can-a|can-b|case|bench|door|keypad> <work folder> [view]
+# Models an army .50 cal ammo can, a moulded rifle case, the workbench, the armory door or its keypad lock and bakes its paint, wear and surface detail into three textures.
+# Writes can.glb, case.glb, bench.glb, door.glb or keypad.glb (shape only) and <name>-c/-n/-o.png to the work folder, with view also two preview renders. can-a: yellow stencil, can-b: paper label.
 # Big plain faces of the bench and door are saved as parts called flat, so the room bake can give them sharp shadows.
 # Copy the .glb files next to this file; step 3 is the room bake (../run.mjs), which places them.
 import bpy, bmesh, math, sys, time
@@ -8,7 +8,7 @@ from mathutils import Vector, Matrix
 which, work, *more = sys.argv[sys.argv.index('--') + 1:]; is_can = which.startswith('can'); t0 = time.time(); say = lambda *a: print(f'[{time.time() - t0:5.1f}s] {which}', *a, flush=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 bm = bmesh.new(); KIND = bm.faces.layers.float.new('kind'); pi = math.pi; big = which in ('bench', 'door')
-SHELL, STEEL, LATCH, PLATE, SHEET, CAST, WOOD, SHELF, WELD = range(9)  # what a face is made of
+SHELL, STEEL, LATCH, PLATE, SHEET, CAST, WOOD, SHELF, WELD, BLACK, GLASS, HOSE, KEY = range(13)  # what a face is made of
 FLAT = bm.faces.layers.int.new('flat')
 
 # shapes. Metres, z up, front towards -y
@@ -162,57 +162,90 @@ def bench():
         for s in (-1, 1): h, w = .430, x1 - x0; block((x0 + x1) / 2, .2130 + s * .003, .545, math.hypot(h, w), .005, .032, SHELL, .0008, turn(s * math.atan2(h, w), 'Y'))
     flat((0, 0, 1), .9, TOP); flat((0, 0, 1), .7, .310); cut(.05)
 
+face = lambda x, z: Matrix(((1, 0, 0, x), (0, 0, -1, 0), (0, 1, 0, z), (0, 0, 0, 1)))  # drawn flat, stood up facing -y
+def tray(x, z, w, h, r, prof, kind=SHELL, n=4): loft([ring(w / 2 - i, h / 2 - i, r - i, d, n) for i, d in prof], kind, face(x, z))  # prof: how far in, how far out
+def stand(x, z, a, b, sx, sz, kind=SHELL, bevel=.0015, rot=Matrix()): block(x, -(a + b) / 2, z, sx, b - a, sz, kind, bevel, rot)  # a to b: how far it stands off the wall
+def hoop(x, z, w, h, t, a, b, kind=SHELL, bevel=.0015):
+    for q in (-1, 1): stand(x, z + q * (h - t) / 2, a, b, w, t, kind, bevel); stand(x + q * (w - t) / 2, z, a, b, t, h - t * 2 + .0004, kind, bevel)
+def dome(x, z, d, r=.0165, h=.0115, kind=SHELL): solid(lambda t: bmesh.ops.create_uvsphere(t, u_segments=16, v_segments=10, radius=1, matrix=Matrix.Diagonal((r, h, r, 1)) @ turn(pi / 2, 'X')), kind, move(x, -d, z)); rod(x, -d - .0006, z, r * 1.16, .0022, 'Y', kind, 18, .0006)
 def door():
-    at = lambda x, z, a, b, sx, sz, kind=SHELL, bevel=.0015, rot=Matrix(): block(x, -(a + b) / 2, z, sx, b - a, sz, kind, bevel, rot)  # a to b: how far it stands off the wall
-    bolt = lambda x, z, d, r=.0095, h=.007: hexbolt(x, -d, z, '-Y', r, h)
-    bead = lambda a, b, d, r=.0040: wire([(a[0], -d, a[1]), (b[0], -d, b[1])], r, WELD, 6)
-    # frame: jambs, head and sill, bolted to the concrete, rubber seal in the gap
-    for s in (-1, 1): at(s * .510, 1.060, 0, .100, .100, 2.120, SHELL, .005); at(s * .4555, 1.080, .020, .086, .009, 2.050, LATCH, .002); bead((s * .462, 2.115), (s * .558, 2.115), .1000)
-    at(0, 2.165, 0, .1000, 1.120, .100, SHELL, .005); at(0, .022, 0, .1120, .920, .044, SHELL, .005); at(0, 2.1105, .020, .086, .900, .009, LATCH, .002)
-    for s in (-1, 1): [bolt(s * .520, z, .100, .012, .009) for z in (.180, .900, 1.420, 1.980)]
-    for x in (-.360, 0, .360): bolt(x, 2.165, .100, .012, .009)
-    # leaf: plate, rim of flat bar welded round it, four pressed stiffeners
+    at, bolt = stand, lambda x, z, d, r=.0095, h=.007: hexbolt(x, -d, z, '-Y', r, h)
+    screw = lambda x, z, d, r=.0046, kind=STEEL: rod(x, -d - .0008, z, r, .0026, 'Y', kind, 12, .0008)
+    # frame: stepped like joinery, rubber seal in the gap
+    for s in (-1, 1): at(s * .5475, 1.1325, 0, .1180, .025, 2.265, SHELL, .0045); at(s * .5080, 1.0600, 0, .0980, .060, 2.120, SHELL, .0030); at(s * .4710, 1.0600, 0, .1080, .018, 2.120, SHELL, .0045); at(s * .4555, 1.080, .020, .086, .009, 2.050, LATCH, .002)
+    at(0, 2.2525, 0, .1180, 1.120, .025, SHELL, .0045); at(0, 2.1870, 0, .0980, 1.076, .110, SHELL, .0030); at(0, 2.1240, 0, .1080, .960, .018, SHELL, .0045); at(0, .022, 0, .1120, .920, .044, BLACK, .005); at(0, 2.1105, .020, .086, .900, .009, LATCH, .002)
+    for s in (-1, 1): [bolt(s * .5100, z, .0980, .0105, .008) for z in (.160, .720, 1.400, 2.040)]
+    # leaf: one plate, domed rivets in rows, black kick plate
     at(0, 1.075, .020, .0925, .900, 2.050, SHELL, .006)
-    for s in (-1, 1): at(s * .4220, 1.075, .0915, .1005, .052, 2.038, SHELL, .0018); bead((s * .3955, .108), (s * .3955, 2.042), .0930, .0036)
-    for z in (.076, 2.074): at(0, z, .0915, .1005, .792, .052, SHELL, .0018); bead((-.394, z + (.0265 if z < 1 else -.0265)), (.394, z + (.0265 if z < 1 else -.0265)), .0930, .0036)
-    for z in (.320, .860, 1.500, 1.860):
-        at(0, z, .0915, .0985, .788, .064, SHELL, .0016); at(0, z, .0975, .1225, .780, .040, SHELL, .0055)
-        for s in (-1, 1): bead((-.392, z + s * .0325), (.392, z + s * .0325), .0930)
-    # hinges: strap bolted to the leaf, knuckles round a pin, leaf on the frame
-    for z in (.560, 1.680):
-        at(-.3650, z, .0995, .1125, .190, .088, SHELL, .0030); at(-.5200, z, .0990, .1120, .070, .200, SHELL, .0030); [bolt(x, z + s * .024, .1125, .0085) for x in (-.390, -.300) for s in (-1, 1)]; [bolt(-.532, z + s * .074, .1120, .0085) for s in (-1, 1)]
-        for k in (-1, 0, 1): rod(-.4740, -.1280, z + k * .0660, .0270, .0635, 'Z', SHELL, 20, .0025)
-        rod(-.4740, -.1280, z, .0125, .2300, 'Z', STEEL, 14, .0020); rod(-.4740, -.1280, z + .1080, .0190, .0140, 'Z', STEEL, 16, .0030)
-    # locking gear: the wheel turns a gearbox, a link moves the drive bar, the bar throws three pins into the frame
-    at(.3000, 1.135, .1245, .1345, .034, 1.230, STEEL, .0020)
-    for z in (.860, 1.500):
-        at(.3000, z, .1345, .1405, .088, .032, SHELL, .0014)
-        for s in (-1, 1): at(.3000 + s * .0310, z, .1215, .1350, .022, .032, SHELL, .0010); bolt(.3000 + s * .0310, z, .1405, .0065, .005)
-    for z in (.590, 1.180, 1.680):
-        at(.3720, z, .0915, .0985, .104, .126, SHELL, .0016); at(.3720, z, .0980, .1580, .074, .086, SHELL, .0050); [bolt(.3720 + a * .0430, z + b * .0530, .0985, .0055, .004) for a in (-1, 1) for b in (-1, 1)]
-        rod(.4180, -.1280, z, .0170, .180, 'X', STEEL, 22, .0040); at(.5050, z, .0990, .1580, .074, .092, SHELL, .0050); at(.5050, z, .0985, .1060, .086, .150, SHELL, .0016); [bolt(.5050, z + s * .0610, .1060, .0085) for s in (-1, 1)]
-        at(.3150, z + .0330, .1345, .1405, .0200, .0900, STEEL, .0016, turn(-.42, 'Y')); bolt(.2985, z + .0690, .1405, .0065, .005); bolt(.3310, z - .0030, .1405, .0065, .005)
-    rod(.1800, -.1290, 1.180, .0085, .240, 'X', STEEL, 14); at(.2860, 1.180, .1200, .1430, .030, .036, STEEL, .0024)
-    Y0 = lambda a, b, r, kind, n=36, bevel=.0020: rod(0, -(a + b) / 2, 1.180, r, b - a, 'Y', kind, n, bevel)
-    Y0(.0915, .1040, .0900, SHELL); Y0(.1035, .1340, .0600, SHELL, 32, .0050); Y0(.1335, .1520, .0370, SHELL, 28, .0040); Y0(.1500, .2140, .0150, STEEL, 18); [bolt(.0745 * math.cos(a), 1.180 + .0745 * math.sin(a), .1040, .0070, .006) for a in (pi / 4 * k + pi / 8 for k in range(8))]
-    Y0(.1640, .1960, .0330, CAST, 28, .0050); hexbolt(0, -.1960, 1.180, '-Y', .0160, .013)
-    P2 = lambda r, a, d: (r * math.cos(a), -d, 1.180 + r * math.sin(a)); wire([P2(.1660, 2 * pi * k / 56, .2060) for k in range(56)], .0135, CAST, 12, .0005, True)
-    for k in range(5): a = 2 * pi * k / 5 + .32; wire([P2(.026, a, .1800), P2(.070, a, .1840), P2(.125, a, .1990), P2(.160, a, .2050)], .0092, CAST, 10, .02, flat=.72)
-    for z in (1.050, 1.310): at(.2330, z, .0915, .0985, .044, .052, SHELL, .0014)
-    wire([(.2330, -.0960, 1.050), (.2330, -.1720, 1.050), (.2330, -.1720, 1.310), (.2330, -.0960, 1.310)], .0095, CAST, 12, .030)
-    at(0, .946, .0915, .0945, .1120, .0720, PLATE, .0006)
+    for x in (-.4050, -.1350, .1350, .4150):
+        for z in (.240, .470, .715, .960, 1.225, 1.480, 1.735, 1.990):
+            if not (abs(x) < .2 and z == 1.225) and not (x > .4 and .9 < z < 1.5): dome(x, z, .0925)
+    at(0, .1200, .0915, .0970, .884, .130, BLACK, .0014); [screw(x, z, .0970) for x in (-.420, -.252, -.084, .084, .252, .420) for z in (.072, .168)]
+    # hinges: straps on the leaf, knuckles round a pin, plate on the frame
+    for z in (.355, 1.100, 1.862):
+        at(-.3700, z, .0915, .1045, .170, .082, BLACK, .0030); at(-.5080, z, .0970, .1090, .056, .170, BLACK, .0030); [bolt(x, z + s * .022, .1045, .0080) for x in (-.390, -.312) for s in (-1, 1)]; [bolt(-.512, z + s * .062, .1090, .0080) for s in (-1, 1)]
+        for k in (-1, 0, 1): rod(-.4680, -.1290, z + k * .0560, .0240, .0535, 'Z', BLACK, 20, .0025)
+        rod(-.4680, -.1290, z, .0110, .1980, 'Z', STEEL, 14, .0020); rod(-.4680, -.1290, z + .0920, .0170, .0120, 'Z', STEEL, 16, .0030)
+    # window: cast frame, bars in front of thick glass, its shutter swung open
+    tray(0, 1.605, .236, .236, .010, [(0, .0915), (0, .0985), (.0015, .1000)], BLACK); hoop(0, 1.605, .206, .206, .032, .0990, .1290, BLACK, .0040); at(0, 1.605, .0990, .1040, .150, .150, GLASS, .0006)
+    for x in (-.0355, 0, .0355): rod(x, -.1160, 1.605, .0065, .150, 'Z', STEEL, 14, .0006)
+    for x in (-1, 0, 1):
+        for z in (-1, 0, 1):
+            if x or z: screw(x * .0870, 1.605 + z * .0870, .1290, .0052)
+    a = math.radians(24); hx, hy = .1215, -.1330; d = lambda k, o=0: (hx + math.cos(a) * k - math.sin(a) * o, hy - math.sin(a) * k - math.cos(a) * o); R = turn(-a, 'Z')
+    for k in (-1, 1): rod(hx, hy, 1.605 + k * .0600, .0085, .0500, 'Z', BLACK, 16, .0012); block(.1130, -.1270, 1.605 + k * .0600, .0190, .0070, .0440, BLACK, .0010)
+    rod(hx, hy, 1.605, .0046, .1860, 'Z', STEEL, 12, .0010); x, y = d(.0880); block(x, y, 1.605, .1640, .0070, .1760, BLACK, .0014, R); x, y = d(.0880, .0055); block(x, y, 1.605, .1320, .0050, .1440, BLACK, .0016, R)
+    for k in (-1, 1):
+        for z in (-1, 1): x, y = d(.0880 + k * .0740, .0050); rod(x, y, 1.605 + z * .0800, .0044, .0044, 'Y', STEEL, 12, .0008)
+    wire([(*d(.1380, .0060), 1.560), (*d(.1380, .0330), 1.560), (*d(.1380, .0330), 1.650), (*d(.1380, .0060), 1.650)], .0052, STEEL, 10, .012)
+    # hatch: a drop door in a raised surround, barrels along the bottom, slide latch at the top
+    tray(0, 1.225, .272, .280, .006, [(0, .0915), (0, .0970), (.0012, .0982)]); at(0, 1.3590, .0975, .1100, .272, .014, SHELL, .0024)
+    for s in (-1, 1): at(s * .1290, 1.2366, .0975, .1100, .014, .2312, SHELL, .0024); at(s * .0860, 1.1500, .1075, .1135, .024, .098, SHELL, .0016); [dome(s * .0860, z, .1135, .0048, .0036) for z in (1.128, 1.152, 1.176)]; rod(s * .0860, -.1110, 1.0920, .0125, .0420, 'X', SHELL, 18, .0020); rod(s * .1200, -.1110, 1.0920, .0140, .0230, 'X', SHELL, 18, .0022); rod(s * .1000, -.1110, 1.0920, .0055, .0700, 'X', STEEL, 12)
+    tray(0, 1.2300, .2280, .2300, .005, [(0, .0975), (0, .1060), (.0022, .1082)]); at(0, 1.2140, .1078, .1090, .0070, .1120, LATCH, .0002)
+    at(0, 1.3060, .1078, .1120, .0980, .0420, SHELL, .0018); rod(-.0080, -.1165, 1.3060, .0072, .0860, 'X', STEEL, 16, .0016); [at(x, 1.3060, .1110, .1225, .0100, .0260, SHELL, .0018) for x in (-.0330, .0330)]; rod(.0040, -.1290, 1.3060, .0052, .0220, 'Y', STEEL, 14); rod(.0040, -.1420, 1.3060, .0098, .0080, 'Y', STEEL, 18, .0024); [screw(x, 1.3060 + z, .1120, .0036) for x in (-.0420, .0420) for z in (-.0150, .0150)]
+    # card holder and data plate
+    hoop(-.2700, 1.6070, .1500, .0820, .0070, .0915, .0985, SHELL, .0012); at(-.2700, 1.6070, .0915, .0935, .1380, .0700, PLATE, .0004); at(-.2700, 1.3520, .0915, .0945, .1120, .0720, PLATE, .0006)
+    # motor bolts above and below the lock, a third pin behind it, fed through armoured hose
+    for z in (.355, 1.862):
+        tray(.3290, z, .1840, .1240, .008, [(0, .0915), (0, .0975), (.0012, .0988)], BLACK); tray(.3290, z, .1520, .0920, .012, [(0, .0980), (0, .1420), (.0050, .1500), (.0100, .1520)], BLACK)
+        for k in range(5): at(.2900 + k * .0120, z, .1510, .1560, .0052, .0600, BLACK, .0012)
+        for x in (-1, 1): [bolt(.3290 + x * .0820, z + q * .0510, .0988, .0056, .004) for q in (-1, 1)]; [screw(.3290 + x * .0660, z + q * .0370, .1500, .0044) for q in (-1, 1)]
+    for z in (.355, 1.200, 1.862): rod(.4260, -.1230, z, .0165, .1500, 'X', STEEL, 24, .0040); at(.5080, z, .0970, .1040, .068, .150, BLACK, .0016); at(.5060, z, .1030, .1560, .058, .092, BLACK, .0060); [bolt(.5080, z + s * .0610, .1040, .0080) for s in (-1, 1)]; rod(.4730, -.1230, z, .0225, .0100, 'X', STEEL, 24, .0024)
+    for a, b in ((.4180, .9300), (1.4700, 1.8000)):
+        rod(.3400, -.1120, (a + b) / 2, .0105, b - a, 'Z', HOSE, 16, .0004)
+        for z in (a + .008, b - .008): rod(.3400, -.1120, z, .0150, .0220, 'Z', STEEL, 6, .0016)
+        z = (a + b) / 2; at(.3400, z, .0915, .1245, .0270, .0160, BLACK, .0040); at(.3400, z, .0915, .0945, .0620, .0160, BLACK, .0010); [screw(.3400 + s * .0240, z, .0945, .0040) for s in (-1, 1)]
     flat((0, -1, 0), 1.6, .0925); cut(.07)
+def keypad():
+    """a cast lock with a sign, twelve keys, a lever and a key cylinder. The page lights the sign and the numbers"""
+    at, screw = stand, lambda x, z, d, r=.0036: (rod(x, -d - .0006, z, r, .0022, 'Y', STEEL, 14, .0007), stand(x, z, d + .0012, d + .0019, r * 1.3, .0009, LATCH, 0))
+    tray(0, 0, .1640, .4640, .018, [(0, 0), (0, .0040), (.0014, .0054)], BLACK, 6); tray(0, 0, .1500, .4500, .022, [(0, .0050), (0, .0300), (.0014, .0352), (.0050, .0392), (.0100, .0404)], CAST, 8)
+    for x in (-1, 1): [screw(x * .0635, z, .0392, .0042) for z in (-.2130, .2130)]
+    for z in (.2080, -.0370, -.0480): rod(0, -.0400, z, .0052, .1080 if z > 0 else .1120, 'X', CAST, 16, .0024)
+    # sunk panel: a lip round black plate, the sign on top under a hood
+    hoop(0, .0850, .1280, .2160, .0060, .0390, .0480, CAST, .0022); at(0, .0850, .0395, .0425, .1180, .2060, LATCH, .0006)
+    hoop(0, .1600, .1120, .0380, .0045, .0415, .0500, BLACK, .0014); at(0, .1600, .0415, .0440, .1040, .0300, GLASS, .0004)
+    at(0, .1845, .0400, .0640, .1200, .0050, CAST, .0016, turn(.16, 'X')); [plate([(0, 0), (.0240, 0), (.0240, -.0040), (0, -.0300)], .0030, Matrix(((0, 0, 1, x), (-1, 0, 0, -.0400), (0, 1, 0, .1830), (0, 0, 0, 1))), CAST, .0006) for x in (-.0600, .0570)]
+    for x in (-.0470, -.0385): rod(x, -.0430, .1300, .0030, .0030, 'Y', STEEL, 16, .0006); dome(x, .1300, .0440, .0021, .0018, GLASS)
+    for j in range(4):
+        for i in range(3): tray((i - 1) * .0350, .1085 - j * .0315, .0290, .0245, .0060, [(0, .0420), (0, .0505), (.0010, .0528), (.0030, .0540)], KEY, 5)
+    # lever and cylinder
+    rod(0, -.0425, -.1020, .0275, .0070, 'Y', CAST, 40, .0020); rod(0, -.0500, -.1020, .0205, .0120, 'Y', CAST, 36, .0030)
+    wire([(0, -.0500, -.1020), (0, -.0850, -.1020), (-.0500, -.0850, -.1020), (-.1420, -.0830, -.1050), (-.1420, -.0640, -.1055)], .0118, KEY, 20, .017)
+    tray(0, -.1830, .0440, .0560, .0200, [(0, .0395), (0, .0425), (.0012, .0436)], BLACK, 8); rod(0, -.0445, -.1770, .0145, .0050, 'Y', STEEL, 32, .0012); rod(0, -.0475, -.1770, .0098, .0030, 'Y', STEEL, 28, .0008); at(0, -.1770, .0485, .0493, .0022, .0120, LATCH, 0)
+    for z, s in ((.2320, 1), (-.2320, -1)): rod(.0333, -.0163, z, .0120, .0140, 'Z', STEEL, 6, .0014)
+    bmesh.ops.transform(bm, matrix=Matrix.Scale(1.2, 4), verts=bm.verts)
 def cull():
     """drop what the room can never see: the back against the wall and everything buried in other parts"""
     from mathutils.bvhtree import BVHTree
     bm.normal_update(); tree = BVHTree.FromBMesh(bm); rays = [Vector((math.sin(a) * math.cos(b), -math.cos(a), math.sin(a) * math.sin(b))) for a in (.15, .75, 1.2, 1.45) for b in (k * pi / 4 + a for k in range(8))]; gone = []
     for f in bm.faces:
         if f[FLAT]: continue
-        c = f.calc_center_median(); spots = [c, *(c.lerp(v.co, .85) for v in f.verts)]
+        c = f.calc_center_median(); spots = [c, *(c.lerp(v.co, k) for v in f.verts for k in (.85, .985))]
         if not any(r.dot(f.normal) > .02 and tree.ray_cast(q + f.normal * 2e-4, r)[0] is None for q in spots for r in rays): gone.append(f)
     say('hidden faces dropped', len(gone), 'of', len(bm.faces)); bmesh.ops.delete(bm, geom=gone, context='FACES')
-{'case': case, 'bench': bench, 'door': door}.get(which, can)()
-if which == 'door': cull()
+{'case': case, 'bench': bench, 'door': door, 'keypad': keypad}.get(which, can)()
+if which in ('door', 'keypad'): cull()
 
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 me = bpy.data.meshes.new(which); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(which, me); sc.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
@@ -238,7 +271,7 @@ def step(v, a, b): n = node('MapRange', interpolation_type='SMOOTHSTEP', ins={0:
 def mix(f, a, b):
     n = node('Mix', data_type='RGBA'); c = lambda v: (*v, 1) if isinstance(v, tuple) else v; put(n.inputs[0], f); put(n.inputs[6], c(a)); put(n.inputs[7], c(b)); return n.outputs[2]
 def lerp(f, a, b): return add(mul(b, f), mul(a, sub(1, f)))
-seed = {'can-a': 0, 'can-b': 7.3, 'case': 3.1, 'bench': 5.2, 'door': 9.4}[which]; P = node('NewGeometry').outputs['Position']; PN = node('NewGeometry').outputs['Normal']
+seed = {'can-a': 0, 'can-b': 7.3, 'case': 3.1, 'bench': 5.2, 'door': 9.4, 'keypad': 6.6}[which]; P = node('NewGeometry').outputs['Position']; PN = node('NewGeometry').outputs['Normal']
 def dot(v, d): return node('VectorMath', operation='DOT_PRODUCT', ins={0: v, 1: d}).outputs['Value']
 def noise(scale, detail=4, stretch=(1, 1, 1), off=0, rough=.55, spin=0): return node('TexNoise', ins={'Vector': node('Mapping', ins={'Vector': P if not spin else node('VectorRotate', rotation_type='Z_AXIS', ins={'Vector': P, 'Angle': spin}).outputs[0], 'Location': (seed + off, seed * .7, off), 'Scale': stretch}).outputs[0], 'Scale': scale, 'Detail': detail, 'Roughness': rough}).outputs[0]
 def scan(name, tile, off=(0, 0, 0), color=False, at=None):
@@ -295,38 +328,55 @@ elif which == 'bench':
     enamel = mix(step(f1, .35, .7), (.034, .044, .038), (.042, .053, .045)); enamel = mix(primer, enamel, (.110, .042, .026)); color = mix(rust, enamel, (.125, .052, .019)); color = mix(wood, color, timber); rough = lerp(wood, lerp(rust, lerp(step(f1, .3, .7), .50, .60), .88), woodrough); metal = 0.0; steel = mix(step(f2, .40, .62), (.205, .195, .178), (.105, .054, .028)); marks = []
     height = lerp(wood, add(mul(f3, .0012), mul(f2, .00005)), lerp(step(isa(SHELF), .4, .6), add(relief, mul(most(mul(gap, .7), mul(top, most(cuts, most(mul(old, .8), mul(dent, 1.4))))), -.00045)), add(relief2, mul(gap2, -.0012)))); rust = 0.0
 elif which == 'door':
-    x, z, front = dot(P, X), dot(P, Z), step(dot(PN, (0, -1, 0)), .6, .85); weld = step(isa(WELD), .4, .6); shell = step(add(isa(SHELL), isa(WELD)), .4, .6); cast = step(isa(CAST), .4, .6); seal = step(isa(LATCH), .4, .6)
-    tone, sheen, wash = scan('paint', 1.30, (.31, .2, .12)); old, scratch, fine = scan('coat', .95, (.1, .4, .27)); smear = scan('patches-grey', 1.05, (.42, .1, .36))[0]; iron, ironrough, dark = scan('steel', .55); over = lambda h: op('GREATER_THAN', z, h); shift = add(add(mul(over(.310), .23), mul(over(.850), .29)), add(mul(over(1.490), .17), mul(over(1.850), .31))); (rust1, patch), (rust2, streak) = scan('patches', 1.05, (.42, .1, .36), True), scan('streaks', .80, (.13, .3, .05), True, node('VectorMath', operation='ADD', ins={0: P, 1: node('CombineXYZ', ins={0: shift, 1: mul(shift, .7), 2: mul(shift, 1.9)}).outputs[0]}).outputs[0])
-    # one coat of green, gone uneven with age, an older paler coat where it has worn thin
-    paint = mix(lerp(.45, tone, smear), (.050, .070, .056), (.112, .138, .114)); paint = mix(mul(old, .13), paint, (.150, .165, .132)); paint = mix(mul(scratch, .55), paint, (.185, .190, .160))
-    # water sits on every ledge and runs down from it: long under some spots, short under others
-    reach = add(.16, mul(step(noise(8.5, 3, (1, 0, .35), 3), .42, .72), 1.25))
-    def runs(z0, length, x0=-.388, x1=.388): t = op('DIVIDE', sub(z0, z), mul(reach, length)); return mul(mul(step(t, 0.0, .01), sub(1, step(t, .0, 1.0))), mul(step(x, x0 - .012, x0 + .030), sub(1, step(x, x1 - .030, x1 + .012))))
-    calm = lambda x0, x1, z0, z1: mul(mul(step(x, x0 - .05, x0), sub(1, step(x, x1, x1 + .05))), mul(step(z, z0 - .04, z0), sub(1, step(z, z1, z1 + .06))))  # the lettering stays readable
-    wet = [runs(1.842, .34), runs(1.482, .40), runs(.842, .46), runs(.302, .24), runs(1.636, .34, .325, .425), runs(1.136, .40, .325, .425), runs(.546, .30, .325, .425), runs(1.094, .34, -.030, .042), runs(1.630, .30, -.460, -.270), runs(.510, .30, -.460, -.270), *(runs(h, .26, a, b) for h in (1.975, 1.415, .895, .175) for a, b in ((-.540, -.500), (.500, .540))), *(runs(h, .30, .465, .550) for h in (1.605, 1.105, .515))]; under = wet[0]
+    x, z, front = dot(P, X), dot(P, Z), step(dot(PN, (0, -1, 0)), .6, .85); shell, black, glass, hose, card, seal = (step(isa(k), .4, .6) for k in (SHELL, BLACK, GLASS, HOSE, PLATE, LATCH)); coated = most(shell, black)
+    tone, dull, thin = scan('worn', 1.45, (.365, .2, .023)); cloud, haze, _ = scan('pitted', 2.30, (.17, .4, .52)); fleck, hair, shine = scan('mill', .80, (.1, .4, .27)); high, pit = scan('worn-high', 1.45, (.365, .2, .023))[0], scan('pitted-high', 2.30, (.17, .4, .52))[0]
+    iron, ironrough, dark = scan('steel', .55); rust1, patch = scan('patches', 1.05, (.42, .1, .36), True); rust2, streak = scan('streaks', .80, (.13, .3, .05), True); wash = cloud
+    # where it gets used: hands round the lever, keys and hatch latch, boots along the bottom, the edge that meets the frame
+    def round_(cx, cz, r0, r1): d = node('VectorMath', operation='DISTANCE', ins={0: node('VectorMath', operation='MULTIPLY', ins={0: P, 1: (1, 0, 1)}).outputs[0], 1: (cx, 0, cz)}).outputs['Value']; return sub(1, step(add(d, mul(sub(cloud, .5), .16)), r0, r1))
+    hands = mul(most(most(round_(.170, 1.080, .06, .30), mul(round_(0, 1.300, .03, .17), .8)), mul(round_(.430, 1.330, .04, .24), .7)), shell); boots = mul(sub(1, step(add(z, mul(sub(cloud, .5), .30)), .12, .48)), front); frame = most(step(op('ABSOLUTE', x), .452, .458), step(z, 2.104, 2.110))
+    # charcoal paint: broad stains first, then what the brush and the years did to it. the frame was done from another tin
+    body = add(mul(cloud, .52), mul(tone, .62)); paint = mix(step(body, .22, .56), (.0230, .0239, .0256), (.0640, .0662, .0698)); paint = mix(step(body, .56, 1.02), paint, (.1460, .1490, .1530)); paint = mix(mul(boots, .55), paint, (.0150, .0145, .0138)); paint = mix(mul(hands, .34), paint, (.1200, .1212, .1225)); paint = mix(mul(frame, .30), paint, (.0200, .0208, .0222))
+    enamel = mix(step(add(mul(fleck, .6), mul(cloud, .5)), .25, .90), (.0070, .0072, .0078), (.0250, .0255, .0265)); paint = mix(black, paint, enamel)
+    # two joints between the sheets, filled and painted over, with dirt in them
+    plain = mul(front, op('LESS_THAN', op('ABSOLUTE', add(dot(P, Y), .0925)), .0012)); off = op('MINIMUM', *(op('ABSOLUTE', add(sub(x, x0), mul(sub(noise(3, 2, (.01, .01, 1), k), .5), .0016))) for x0, k in ((-.336, 31), (.196, 41)))); crack = mul(sub(1, step(off, .0005, .0014)), plain); lift = mul(sub(1, step(add(off, mul(sub(tone, .5), .010)), .0010, .0120)), plain)
+    # paint gone to steel: where the scan has it worn through, more where it is used, and only some of the edges
+    outer = mul(sub(1, step(ao(.0024, True), .60, .95)), step(near, .50, .85)); some = step(noise(5.5, 3, off=21), .47, .66); edge = mul(outer, lerp(some, .10, 1.0)); tight = sub(1, wide)
+    wear = add(add(mul(edge, .46), mul(hands, .13)), mul(boots, .09)); loss = 0.0
+    chips = mul(step(add(add(mul(tone, .62), mul(dull, .22)), add(wear, mul(sub(fleck, .5), .20))), .80, .88), coated); chips = mul(chips, sub(1, mul(black, sub(1, step(edge, .15, .5)))))
+    # dirt washes down from whatever sticks out, a little rust where water sits
+    reach = add(.35, mul(step(noise(8.5, 3, (1, 0, .35), 3), .38, .74), 1.0))
+    def runs(z0, length, x0, x1): t = op('DIVIDE', sub(z0, z), mul(reach, length)); return mul(mul(step(t, 0.0, .01), sub(1, step(t, .0, 1.0))), mul(step(x, x0 - .010, x0 + .020), sub(1, step(x, x1 - .020, x1 + .010))))
+    wet = [*(runs(h, .46, .235, .425) for h in (1.800, .293)), *(runs(h, .40, -.455, -.285) for h in (1.820, 1.058, .313)), runs(1.485, .30, -.125, .205), runs(1.078, .52, -.145, .145), runs(.900, .50, .205, .395), *(runs(h, .30, a, b) for h in (2.030, 1.390, .710) for a, b in ((-.530, -.490), (.490, .530))), *(runs(h - .012, .20, a - .022, a + .022) for h in (.470, .715, .960, 1.480, 1.735, 1.990) for a in (-.4050, -.1350, .1350, .4150))]; under = wet[0]
     for w in wet[1:]: under = most(under, w)
-    under = mul(mul(under, front), sub(1, mul(most(calm(-.310, .290, 1.600, 1.765), calm(-.205, .205, 1.385, 1.470)), .82))); kick = mul(sub(1, step(add(z, mul(sub(smear, .5), .22)), .06, .34)), front); tight = sub(1, wide)
-    bleed = mul(step(add(streak, mul(under, .86)), 1.20, 1.34), step(under, .02, .12))
-    # paint lets go at edges, in corners, along the bottom, and in a few places in between
-    edge = mul(sub(1, step(ao(.0060, True), .66, .97)), step(near, .50, .85)); spots = step(noise(3.2, 2, off=21), .60, .70); worn = add(add(mul(edge, .62), mul(kick, .50)), add(mul(tight, .34), add(mul(spots, .34), mul(under, .18)))); coated = mul(shell, sub(1, weld))
-    loss = mul(step(add(patch, worn), 1.06, 1.14), shell); rim = mul(step(add(patch, worn), .98, 1.04), coated); chips = mul(step(add(mul(edge, .95), add(mul(sub(fine, .5), .55), mul(sub(iron, .5), .75))), .50, .58), coated); seep = mul(weld, step(add(dark, mul(sub(f1, .5), .6)), .52, .74))
-    brown = mix(dark, (.030, .017, .011), (.120, .052, .024)); tame = lambda c, k: node('HueSaturation', ins={'Saturation': .78, 'Value': k, 'Color': c}).outputs[0]
-    color = mix(rim, paint, (.175, .168, .130)); color = mix(loss, color, mix(.35, tame(rust1, .62), brown)); color = mix(mul(bleed, .90), color, tame(rust2, .50)); color = mix(mul(seep, .8), color, brown); stain = mul(most(step(under, .05, .9), mul(step(tight, .25, .8), .8)), lerp(wash, .25, 1.0)); color = mix(mul(stain, .42), color, (.070, .036, .018))
-    gone = most(most(chips, loss), most(mul(bleed, .85), mul(old, .55))); rust = most(most(loss, bleed), seep); rough = lerp(rust, lerp(sheen, .40, .66), .90); metal = 0.0; steel = mix(step(iron, .30, .62), (.085, .038, .019), (.330, .315, .285))
-    # hands keep the wheel and the grab handle bright and leave the paint behind them greasy
-    rub = lerp(step(noise(26, 4, off=12), .34, .60), .35, 1.0); rub = mul(rub, lerp(iron, .72, 1.0)); color = mix(cast, color, mix(rub, (.052, .048, .042), (.200, .190, .172))); rough = lerp(cast, rough, lerp(rub, .66, lerp(ironrough, .28, .44))); metal = mul(mul(cast, rub), .80); color = mix(seal, color, (.014, .014, .014)); rough = lerp(seal, rough, .80)
-    near_wheel = node('VectorMath', operation='DISTANCE', ins={0: node('VectorMath', operation='MULTIPLY', ins={0: P, 1: (1, 0, 1)}).outputs[0], 1: (.06, 0, 1.180)}).outputs['Value']; touch = mul(mul(sub(1, step(add(near_wheel, mul(sub(smear, .5), .20)), .14, .32)), shell), lerp(wash, .22, .50)); color = mix(touch, color, (.034, .030, .024)); rough = lerp(touch, rough, .38)
-    ripple = mul(mul(op('SINE', mul(add(x, z), 1050.0)), .00045), weld); height = add(add(mul(f3, .0030), mul(fine, .00016)), add(mul(rim, -.00012), add(mul(loss, -.00022), mul(chips, -.00014)))); height = add(add(height, ripple), add(mul(mul(rust, dark), .00034), mul(scratch, -.00010))); grain = add(.18, mul(wash, .64))
-    marks = [('door-name', (-.010, -.0925, 1.680), X, Z, .600, neg(Y)), ('door-turn', (0, -.0925, 1.424), X, Z, .400, neg(Y)), ('door-plate', (0, -.0945, .946), X, Z, .110, neg(Y))]
+    under = mul(mul(under, front), shell); lines = scan('streaks-grey', .62, (.13, .3, .05))[0]; soot = mul(under, step(lines, .15, .70)); damp = most(mul(tight, .75), mul(boots, .45)); rust = mul(step(add(patch, add(mul(damp, .55), mul(edge, .10))), 1.24, 1.42), coated); bleed = mul(mul(step(add(streak, mul(under, .70)), 1.34, 1.70), step(under, .05, .40)), .55)
+    tame = lambda c, sat, k: node('HueSaturation', ins={'Saturation': sat, 'Value': k, 'Color': c}).outputs[0]
+    color = mix(mul(lift, .50), paint, (.0170, .0165, .0160)); color = mix(crack, color, (.0050, .0048, .0045)); color = mix(mul(soot, .62), color, (.0120, .0112, .0100)); color = mix(mul(bleed, .75), color, mix(.65, tame(rust2, .72, .34), mix(dark, (.030, .0165, .0085), (.092, .048, .021)))); color = mix(rust, color, mix(.45, tame(rust1, .80, .44), mix(dark, (.030, .0165, .0085), (.110, .056, .024)))); chips = mul(chips, sub(1, most(rust, mul(soot, .5))))
+    gone = most(most(chips, rust), mul(soot, .5)); rough = lerp(black, lerp(dull, .34, .78), lerp(hair, .36, .62)); rough = add(rough, mul(sub(haze, .5), .22)); rough = lerp(hands, rough, .30); rough = lerp(most(most(rust, bleed), mul(most(soot, boots), .7)), rough, .84); metal = 0.0; steel = mix(fleck, (.175, .174, .170), (.390, .388, .380))
+    # hose: rings all the way up. glass: dark, dirty round the rim
+    ring = op('ABSOLUTE', op('SINE', mul(z, 520.0))); color = mix(hose, color, mix(ring, (.030, .029, .027), (.215, .208, .192))); rough = lerp(hose, rough, .40); metal = mul(hose, .85); film = most(step(sub(1, wide), .30, .75), mul(step(f3, .50, .70), .35)); color = mix(glass, color, mix(film, (.0045, .0050, .0052), (.036, .032, .025))); rough = lerp(glass, rough, lerp(film, .08, .55)); color = mix(card, color, mix(mul(cloud, .55), (.440, .395, .290), (.250, .205, .130))); rough = lerp(card, rough, .75); color = mix(seal, color, (.012, .012, .012)); rough = lerp(seal, rough, .80)
+    # plate this size is never flat: it bows between the rivets and has taken knocks
+    bow = mul(sub(noise(2.6, 2, off=17), .5), .0060); knock = mul(step(noise(6.5, 1, off=29), .70, .84), -.0011); height = add(mul(add(bow, knock), mul(front, shell)), add(mul(mul(high, .00050), coated), mul(mul(pit, .00028), coated))); height = add(height, add(mul(chips, -.00014), mul(mul(rust, dark), .00040))); height = add(height, add(mul(crack, -.0011), mul(mul(ring, .0012), hose))); grain = add(.18, mul(wash, .64))
+    marks = [('door-plate', (-.2700, -.0945, 1.3520), X, Z, .110, neg(Y)), ('door-card', (-.2700, -.0935, 1.6070), X, Z, .136, neg(Y))]
+elif which == 'keypad':
+    body, black, glass, panel, key = (step(isa(k), .4, .6) for k in (CAST, BLACK, GLASS, LATCH, KEY)); x, z = dot(P, X), dot(P, Z)
+    # cast body in dark satin paint, rubbed back to metal on the ribs and corners; steel keys, the ones in the code worn smooth
+    grit = noise(900, 2, off=3); tone, dull, _ = scan('worn', .62, (.12, .3, .41)); fleck, hairs, _ = scan('mill', .40, (.2, .1, .33)); used_up = add(mul(tone, .60), mul(fleck, .45)); paint = mix(step(used_up, .15, .55), (.0260, .0262, .0265), (.0560, .0560, .0555)); paint = mix(step(used_up, .55, 1.00), paint, (.1000, .0995, .0975)); rub = mul(sub(1, step(ao(.0016, True), .60, .95)), step(near, .50, .85)); chips = mul(step(add(mul(rub, .80), mul(sub(noise(420, 4, off=5), .5), 1.5)), .62, .67), body); hair = mul(step(noise(220, 2, (1, 1, .03), 7), .62, .70), step(noise(12, 3, off=8), .46, .62))
+    color = mix(black, paint, (.014, .0142, .015)); color = mix(panel, color, (.0070, .0070, .0075)); color = mix(glass, color, (.0040, .0030, .0030)); rough = lerp(glass, lerp(panel, lerp(black, add(lerp(dull, .34, .62), mul(sub(hairs, .5), .16)), .46), .38), .10)
+    used = None
+    for i, j in ((0, 0), (1, 1), (2, 2), (1, 3)):
+        d = node('VectorMath', operation='DISTANCE', ins={0: node('VectorMath', operation='MULTIPLY', ins={0: P, 1: (1, 0, 1)}).outputs[0], 1: ((i - 1) * .0420, 0, .1302 - j * .0378)}).outputs['Value']; d = sub(1, step(add(d, mul(sub(f1, .5), .010)), .006, .019)); used = d if used is None else most(used, d)
+    used = mul(used, key); brushed = noise(260, 3, (.04, 1, 1), 9); metalcol = mix(brushed, (.034, .034, .035), (.062, .061, .060)); metalcol = mix(mul(rub, .55), metalcol, (.300, .292, .275)); metalcol = mix(mul(step(sub(1, near), .15, .60), .75), metalcol, (.016, .015, .014)); metalcol = mix(mul(used, .55), metalcol, (.250, .238, .215)); color = mix(key, color, metalcol); rough = lerp(key, rough, lerp(used, lerp(brushed, .30, .44), .20)); metal = mul(key, .92); rough = lerp(mul(hair, body), rough, .34)
+    height = add(add(mul(mul(grit, .00010), body), mul(f3, .0004)), add(mul(mul(brushed, .00003), key), mul(chips, -.00010))); steel = (.34, .33, .31); rust = 0.0
+    marks = [('keypad-keys', (0, -.0648, .0735), X, Z, .1260, neg(Y)), ('keypad-text', (0, -.0510, .1020), X, Z, .1416, neg(Y)), ('keypad-body', (0, -.0485, 0), X, Z, .1800, neg(Y))]
 else:
     pebble = node('TexVoronoi', feature='SMOOTH_F1', ins={'Vector': P, 'Scale': 620.0, 'Smoothness': .6}).outputs['Distance']; height = add(mul(mul(pebble, .00022), step(isa(LATCH), .6, .4)), mul(f3, .0008))
     paint = mix(step(f1, .35, .7), (.026, .027, .026), (.036, .037, .035)); paint = mix(step(isa(LATCH), .4, .6), paint, (.019, .019, .020)); chips = mul(step(add(mul(edge, .8), mul(sub(f2, .5), 1.4)), .50, .75), .75); a = step(noise(60, 2, (.04, 1, 1), 2), .65, .68); b = step(noise(70, 2, (1, .05, 1), 5), .66, .69); scratch = mul(most(a, b), step(f1, .42, .58)); scuff = mul(step(noise(120, 8, (1, .35, 1), 6, .75), .56, .72), step(noise(14, 3, off=11), .52, .66)); chips = most(chips, most(mul(scratch, .65), mul(scuff, .5))); steel = (.125, .125, .120); rust = 0.0
     color = paint; rough = lerp(step(isa(LATCH), .4, .6), lerp(step(f1, .3, .7), .56, .72), .42); metal = 0.0; marks = [('case-top', (0, 0, .1536), X, Y, .150, Z), ('case-no', (.2675, .062, .1536), X, Y, .060, Z), ('case-sticker', (-.2675, -.030, .1536), X, Y, .110, Z), ('case-plate', (0, -.1735, .0665), X, Z, .086, neg(Y))]
 if which != 'door': gone, grain = chips, f1
-for k in marks: c, a = mark(*k); a = mul(a, step(sub(1, gone), .3, .6)) if not k[0].endswith('plate') else a; c = node('VectorMath', operation='SCALE', ins={0: c, 'Scale': lerp(tone, .72, 1.12)}).outputs[0] if which == 'door' else c; color = mix(a, color, c); rough = lerp(a, rough, .80); rust = mul(rust, sub(1, a)) if is_can else rust
-color = mix(chips, color, steel); rough = lerp(chips, rough, .50 if which == 'case' else .38); metal = most(metal, mul(chips, .35 * (which != 'case')))
-bare = step(isa(STEEL), .4, .6); color = mix(bare, color, mix(mul(step(dark, .45, .75), .55), mix(iron, (.070, .066, .060), (.215, .206, .190)), (.090, .046, .025)) if which == 'door' else mix(step(f2, .50, .74), (.165, .160, .150), (.092, .066, .046)) if big else mix(step(f2, .42, .66), (.150, .148, .140), (.075, .042, .022)) if which != 'case' else (.20, .20, .19)); rough = lerp(bare, rough, .42); metal = most(metal, mul(bare, .85))
-grime = mul(step(add(sub(1, wide), mul(sub(grain, .5), .7)), .35, .80), .6); dust = mul(step(add(mul(up, .55), mul(sub(noise(16 if is_can else 45, 8, off=9, rough=.68), .5), 1.5)), .50, .95), .30 if is_can else .22); grime, dust = (mul(v, k) for v, k in zip((grime, dust), {'bench': (.6, .55), 'door': (1.0, .8)}.get(which, (1.0, 1.0)))) if big else (grime, dust); color = mix(grime, color, (.045, .038, .028) if which != 'case' else (.055, .049, .039)); color = mix(dust, color, (.20, .182, .145)); rough = lerp(most(grime, dust), rough, .90); metal = mul(metal, sub(1, most(grime, dust)))
+for k in marks: c, a = mark(*k); a = mul(a, step(sub(1, gone), .3, .6)) if not k[0].endswith(('plate', 'card')) else a; c = node('VectorMath', operation='SCALE', ins={0: c, 'Scale': lerp(tone, .72, 1.12)}).outputs[0] if which == 'door' else c; color = mix(a, color, c); rough = lerp(a, rough, .80); rust = mul(rust, sub(1, a)) if is_can else rust
+color = mix(chips, color, steel); rough = lerp(chips, rough, .50 if which == 'case' else .38); metal = most(metal, mul(chips, {'case': 0, 'keypad': .8, 'door': .7}.get(which, .35)))
+bare = step(isa(STEEL), .4, .6); color = mix(bare, color, mix(mul(step(dark, .45, .75), .55), mix(iron, (.070, .066, .060), (.215, .206, .190)), (.090, .046, .025)) if which == 'door' else mix(step(f2, .50, .74), (.165, .160, .150), (.092, .066, .046)) if big else mix(step(f2, .42, .66), (.150, .148, .140), (.075, .042, .022)) if which not in ('case', 'keypad') else (.20, .20, .19) if which == 'case' else (.36, .35, .33)); rough = lerp(bare, rough, .42 if which != 'keypad' else .30); metal = most(metal, mul(bare, .85))
+grime = mul(step(add(sub(1, wide), mul(sub(grain, .5), .7)), .35, .80), .6); dust = mul(step(add(mul(up, .55), mul(sub(noise(16 if is_can else 45, 8, off=9, rough=.68), .5), 1.5)), .50, .95), .30 if is_can else .22); grime, dust = (mul(v, k) for v, k in zip((grime, dust), {'bench': (.6, .55), 'door': (.9, .6), 'keypad': (.55, .35)}.get(which, (1.0, 1.0)))); color = mix(grime, color, {'case': (.055, .049, .039), 'door': (.0150, .0138, .0122)}.get(which, (.045, .038, .028))); color = mix(dust, color, (.20, .182, .145) if which != 'door' else (.135, .131, .122)); rough = lerp(most(grime, dust), rough, .90); metal = mul(metal, sub(1, most(grime, dust)))
 if is_can: color = mix(hole, color, (.004, .004, .004))
 shade = lerp(.75, 1.0, mul(op('SQRT', near), op('SQRT', wide))); color = node('VectorMath', operation='SCALE', ins={0: color, 'Scale': shade}).outputs[0]
 bump = node('Bump', ins={'Height': height, 'Distance': 1.0, 'Strength': 1.0, 'Normal': node('Bevel', samples=8, ins={'Radius': .0016 if big else .0010}).outputs[0]}).outputs[0]
@@ -351,6 +401,6 @@ v = bpy.data.materials.new('view'); v.use_nodes = True; N, K = v.node_tree.nodes
 for o in sc.objects: o.data.materials[0] = v
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70; w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .6, .7, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .7
 for at, e, s in (((.7, -1, 1.2), 26, .5), ((-1.1, .5, .8), 12, .4)): l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA')); l.data.energy = e; l.data.size = s; l.location = at; l.rotation_euler = (-Vector(at)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(l)
-r = ob.dimensions.length; mid = Vector((0, 0, ob.dimensions.z * (.62 if which == 'bench' else .5 if big else .48))); sc.render.resolution_x, sc.render.resolution_y = 1400, 900; sc.cycles.samples = 40; sc.cycles.use_denoising = True
-for i, d in enumerate({'bench': ((-.75, -1, .62), (.1, -.7, 1)), 'door': ((.35, -1, .12), (-.5, -1, .1))}.get(which, ((-.75, -1, .72), (.9, .8, .6)) if is_can else ((-.45, -1, .62), (.02, -.55, 1)))): d = Vector(d).normalized(); cam.location = mid + d * r * (2.35 if is_can else 1.9); cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{work}/{which}-view{i}.png'; bpy.ops.render.render(write_still=True)
+r = ob.dimensions.length; mid = Vector((0, 0, ob.dimensions.z * (.62 if which == 'bench' else .5 if big else 0 if which == 'keypad' else .48))); sc.render.resolution_x, sc.render.resolution_y = 1400, 900; sc.cycles.samples = 40; sc.cycles.use_denoising = True
+for i, d in enumerate({'bench': ((-.75, -1, .62), (.1, -.7, 1)), 'door': ((.35, -1, .12), (-.5, -1, .1)), 'keypad': ((.40, -1, .20), (-.45, -1, .35))}.get(which, ((-.75, -1, .72), (.9, .8, .6)) if is_can else ((-.45, -1, .62), (.02, -.55, 1)))): d = Vector(d).normalized(); cam.location = mid + d * r * (2.35 if is_can else 1.9); cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{work}/{which}-view{i}.png'; bpy.ops.render.render(write_still=True)
 say('done')

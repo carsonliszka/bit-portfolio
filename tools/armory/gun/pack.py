@@ -25,7 +25,7 @@ def webp(a, name, q):
     raw = (np.clip(a[::-1], 0, 1) * 255 + .5).astype('u1').tobytes(); p = f'{work}/{name}.webp'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size}x{size}', '-i', '-', '-c:v', 'libwebp', '-quality', str(q), '-compression_level', '4', p], input=raw, check=True)
     b = open(p, 'rb').read(); say(name, len(b) // 1024, 'KB'); return b
-images = [webp(srgb, 'color', 88), webp(orm, 'orm', 88), webp(normal * .5 + .5, 'normal', 92)]
+images = [webp(srgb, 'color', 95), webp(orm, 'orm', 95), webp(normal * .5 + .5, 'normal', 95)]
 
 PARTS = list(bpy.context.scene['parts']); kinds = list(plain); tris = {p: [] for p in PARTS}
 for o in bpy.context.scene.objects:

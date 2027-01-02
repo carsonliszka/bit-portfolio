@@ -12,7 +12,7 @@ const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const GUNS = [
   {
     id: 'ballerina', no: '01', kind: 'Rifle', name: 'Ballerina',
-    specs: [['Triangles', '140,226 with scope and bipod'], ['Textures', '4096 x 4096'], ['Made in', 'Blender / Painter / Unreal']],
+    specs: [['Triangles', '140,770 with scope and bipod'], ['Textures', '4096 x 4096'], ['Made in', 'Blender / Painter / Unreal']],
     at: [2.67, 1.545], scale: 1.12, hold: [0.16, -0.42, 0.12], dist: 1.62,
     parts: [['Suppressor', 'Suppressor', -1], ['Front_end', 'Handguard', -1], ['Holo', 'Optic', -1], ['Receiver', 'Receiver', -1], ['Stock', 'Stock', -1], ['PMAG_30', 'Magazine', 1], ['Grip', 'Grip', 1]],
   },

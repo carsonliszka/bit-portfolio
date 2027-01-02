@@ -28,7 +28,7 @@ const decal = (text, w, h, x, y, z, ry = 0, par = S1, color = 'rgba(214,206,180,
 
 // modelled props: props/build.py makes them, stock() puts them in place. rnd() is run on so the rest of the room keeps its look.
 // fill: a little light from where the visitor stands, or their fronts would be black
-const slots = [], LOOK = { bench: { env: .3, dust: .15, fill: 0 }, door: { fill: .10 } };
+const slots = [], LOOK = { bench: { env: .3, dust: .15, fill: 0 }, door: { fill: .10 }, keypad: { fill: .10 } };
 const prop = (kind, x, y, z, ry, par, k) => { const A = group(x, y, z, ry, par); slots.push([kind, A]); for (let i = 0; i < k; i++) rnd(); return A; };
 const can = (x, y, z, ry, skin = 'a', par = S1) => prop('can-' + skin, x, y, z, ry, par, 8);
 const blockers = []; // plain boxes where the bounced light stops at a modelled prop
@@ -54,8 +54,8 @@ shell(4.8, 7, 'floor', [0, 0, .3], [-Math.PI / 2, 0, 0], [.14, .13, .115], 130);
 const conc = mats.ceil;
 for (const z of [-1.75, .55, 2.6]) { const g = rbox(4.8, .26, .3, .012); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4.8, uv.getY(i) / 7); add(g, conc, 0, C - .13, z); }
 // duct along the left, banded, clear of the door and resting on hangers
-const DUCT = { x: -1.62, y: 2.50, hung: [-1.4, .3, 2.0] };
-{ const pr = []; for (let i = 0; i <= 140; i++) { const t = i / 140 * 7, b = Math.abs(((t + .3) % .95) - .475) < .022 ? .016 : 0, s = .0025 * Math.sin(t * 60); pr.push(new THREE.Vector2(.19 + b + s, t)); } const g = finish(new THREE.LatheGeometry(pr, 40)); add(g, M.galv, DUCT.x, DUCT.y, F, S1, -Math.PI / 2); for (const z of DUCT.hung) { for (const s of [-1, 1]) cyl(.007, .56, M.galv, DUCT.x + s * .232, 2.52, z); box(.52, .026, .045, M.grey, DUCT.x, DUCT.y - .219, z); } }
+const DUCT = { x: -1.62, y: 2.595, r: .13, hung: [-1.4, .3, 2.0] };
+{ const pr = []; for (let i = 0; i <= 140; i++) { const t = i / 140 * 7, b = Math.abs(((t + .3) % .95) - .475) < .022 ? .013 : 0, s = .0025 * Math.sin(t * 60); pr.push(new THREE.Vector2(DUCT.r + b + s, t)); } const g = finish(new THREE.LatheGeometry(pr, 40)); add(g, M.galv, DUCT.x, DUCT.y, F, S1, -Math.PI / 2); for (const z of DUCT.hung) { for (const s of [-1, 1]) cyl(.007, C - DUCT.y + DUCT.r + .06, M.galv, DUCT.x + s * (DUCT.r + .042), (C + DUCT.y - DUCT.r - .06) / 2, z); box(DUCT.r * 2 + .14, .026, .045, M.grey, DUCT.x, DUCT.y - DUCT.r - .029, z); } }
 for (const [y, ra] of [[2.52, .018], [2.45, .012], [2.40, .012]]) cyl(ra, 7, M.galv, X - .05, y, .3, 'z'); for (const z of [-2.2, -.7, .8]) box(.05, .2, .03, M.black, X - .03, 2.46, z);
 box(.07, .16, .12, M.grey, X - .035, 2.22, -2.92); cyl(.012, .22, M.galv, X - .04, 2.4, -2.92);
 
@@ -76,7 +76,7 @@ const pegs = [[.44, 1.45], [.44, 1.17], [.44, .89]]; for (const [x, y] of pegs) 
 { const n = 15, w = gw - .1; box(w, .05, .10, M.black, 0, .52, .085, G, .004); for (let i = 0; i < n; i++) { const x = -w / 2 + w / n * (i + .5); for (const s of [-1, 1]) box(.012, .055, .075, M.rubber, x + s * .026, .525, .165, G, .004); box(w / n - .012, .085, .012, M.black, x, -.255, .335, G, .003); box(.01, .12, .27, M.black, x - w / n / 2, -.25, .2, G, .003); } box(w, .03, .32, M.wood, 0, -.32, .19, G, .004); box(w, .05, .30, M.black, 0, -.355, .19, G, .004); }
 
 /* blast door, back left */
-prop('door', -1.72, 0, B, 0, S1, 38); blocker(1.12, 2.2, .09, -1.72, 1.1, B + .05);
+prop('door', -1.72, 0, B, 0, S1, 38); prop('keypad', -1.42, 1.20, B + .0925, 0, S1, 0); blocker(1.12, 2.26, .09, -1.72, 1.13, B + .05);
 
 /* arms lockers, left wall */
 const perf = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const k = c.getContext('2d'); k.fillStyle = '#fff'; k.fillRect(0, 0, 512, 512); k.fillStyle = '#000'; const s = 32; for (let i = 0; i <= 16; i++) for (let j = 0; j <= 32; j++) { const x = i * s + (j % 2) * s / 2, y = j * s / 2; k.beginPath(); k.moveTo(x, y - 11); k.lineTo(x + 11, y); k.lineTo(x, y + 11); k.lineTo(x - 11, y); k.fill(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
@@ -126,9 +126,9 @@ export function furnish() {
   const b = group(X - .27, 0, -1.55, -Math.PI / 2); prop('bench', 0, 0, 0, 0, b, 16); blocker(.5, .045, 2.0, X - .27, .88, -1.55); blocker(.42, .02, 1.92, X - .27, .3, -1.55); can(-.71, .31, 0, 1.4, 'a', b); can(-.355, .31, .02, 1.6, 'b', b); can(.45, .31, 0, 1.5, 'a', b); 
   const P = group(X, 1.12, -1.55, -Math.PI / 2); { const [w] = grid(4, 1, P); decal('02', .15, .085, 0, .914 + .115, .002, 0, P, 'rgba(226,218,190,.8)'); for (const [x, y] of [[-.55, .62], [0, .62], [.55, .62], [-.55, .3], [0, .3], [.55, .3]]) { box(.02, .02, .06, M.black, x, y, .05, P, .003); cyl(.0045, .1, M.rubber, x, y, .085, 'z', P, 10); } }
   // collar where the duct goes through the wall, nuts under the hangers, conduit up from the door lamp
-  const ring = new THREE.LatheGeometry([[.188, 0], [.268, 0], [.268, .008], [.262, .012], [.214, .014], [.209, .018], [.209, .062], [.205, .066], [.188, .066]].map((a) => new THREE.Vector2(...a)), 48); add(finish(ring), M.galv, DUCT.x, DUCT.y, B, S1, Math.PI / 2);
-  for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4; cyl(.009, .012, M.grey, DUCT.x + Math.cos(a) * .240, DUCT.y + Math.sin(a) * .240, B + .016, 'z', S1, 6); }
-  for (const z of DUCT.hung) for (const s of [-1, 1]) { cyl(.013, .012, M.grey, DUCT.x + s * .232, 2.262, z, 'y', S1, 6); cyl(.022, .006, M.grey, DUCT.x + s * .232, C - .003, z, 'y', S1, 16); }
+  const ring = new THREE.LatheGeometry([[-.002, 0], [.056, 0], [.056, .008], [.050, .012], [.024, .014], [.019, .018], [.019, .062], [.015, .066], [-.002, .066]].map(([a, h]) => new THREE.Vector2(DUCT.r + a, h)), 48); add(finish(ring), M.galv, DUCT.x, DUCT.y, B, S1, Math.PI / 2);
+  for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4; cyl(.008, .012, M.grey, DUCT.x + Math.cos(a) * (DUCT.r + .038), DUCT.y + Math.sin(a) * (DUCT.r + .038), B + .016, 'z', S1, 6); }
+  for (const z of DUCT.hung) for (const s of [-1, 1]) { cyl(.013, .012, M.grey, DUCT.x + s * (DUCT.r + .042), DUCT.y - DUCT.r - .048, z, 'y', S1, 6); cyl(.022, .006, M.grey, DUCT.x + s * (DUCT.r + .042), C - .003, z, 'y', S1, 16); }
   cyl(.010, C - 2.49, M.galv, CAGE.x, (C + 2.49) / 2, B + .05, 'y', S1, 12); cyl(.017, .024, M.grey, CAGE.x, 2.505, B + .05, 'y', S1, 12);
 }
 export { hooks, pegs, blockers, S1, slats, louv, decals, KEY, keyLen, PEN, CAGE, G, X, B, F, C };

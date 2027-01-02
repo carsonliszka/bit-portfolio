@@ -46,7 +46,7 @@ export const projects = [
     id: 'ballerina',
     title: 'Ballerina',
     specs: [
-      ['Triangles', '140,226', 'with scope and bipod'],
+      ['Triangles', '140,770', 'with scope and bipod'],
       ['Textures', '4096 × 4096', null],
       ['Software', 'Blender, Substance 3D Painter, Unreal Engine', null],
     ],

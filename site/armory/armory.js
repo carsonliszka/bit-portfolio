@@ -27,7 +27,7 @@ const GUNS = [
   },
   {
     id: 'ballerina', kind: 'Rifle', file: 'guns/ballerina.glb', on: ['hooks', 2, 0.0241, 0.004, 0.088], tilt: 0.0158, size: 1.1,
-    stand: [0.98, 1.50, -1.22], hold: [0.14, -0.46, 0.10], fill: 0.64,
+    stand: [0.98, 1.50, -1.22], hold: [0.14, -0.46, 0.10], fill: 0.64, lit: 0.5,
     parts: [['Stock', 'Stock', -1], ['Sight', 'Sight', -1], ['Scope', 'Scope', -1], ['Receiver', 'Receiver', -1], ['Forend', 'Handguard', -1], ['Tip', 'Muzzle', -1], ['Grip', 'Grip', 1], ['Magazine', 'Magazine', 1], ['Bipod', 'Bipod', 1]],
   },
 ];
@@ -80,10 +80,10 @@ const surface = async (name, opt) => { const [map, normalMap, orm] = await Promi
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), surfaces = {};
 const R0 = await (await get('room/room.json')).json();
-const [bin, lightA, lightB, decalMap] = await Promise.all([
+const [bin, lightA, lightB, decalMap, litKeys] = await Promise.all([
   track(3950, get('room/room.bin').then((r) => r.arrayBuffer())),
   track(133, image('room/light-a.webp', { mips: false, sharp: 1 })), track(119, image('room/light-b.webp', { mips: false, sharp: 1 })),
-  track(75, image('room/decals.webp', { color: true })),
+  track(75, image('room/decals.webp', { color: true })), track(10, image('room/keypad-lit.webp', { color: true })),
   ...FIT.map((n) => track(1500, surface(n, {}).then((s) => { surfaces[n] = s; }))),
   ...Object.entries(TILE).map(([n, repeat]) => track(350, surface(n, { repeat, wrap: THREE.MirroredRepeatWrapping }).then((s) => { surfaces[n] = s; }))),
   ...R0.props.map((n, i) => track(100, surface('prop-' + i, { flip: false, wrap: THREE.RepeatWrapping }).then((s) => { surfaces[n] = s; }))),
@@ -99,12 +99,13 @@ const LAMPS = [
   { a: [1.25, 2.42, -1.95], b: [1.25, 2.42, -1.95], d: aim([1.25, 2.42, -1.95], [1.07, 1.82, -3.14]), c: [1, 0.95, 0.86], k: 2.4, w: 0.22, soft: 1 },
   { a: [1.86, 2.04, -2.645], b: [1.86, 2.04, -1.595], d: aim([1.86, 2.04, -2.12], [2.30, 0.70, -1.95]), c: [1, 0.90, 0.74], k: 2.4, w: 1.05, soft: 1 },
   { a: [1.36, 1.588, -1.45], b: [1.36, 1.588, -1.45], d: vec(0, -1, 0), c: [1, 0.80, 0.54], k: 5.2, w: 0.98, soft: 0.55 },
-  { a: [-1.20, 2.40, -2.935], b: [-1.20, 2.40, -2.935], d: aim([-1.20, 2.40, -2.935], [-1.62, 0, -2.50]), c: [1, 0.79, 0.54], k: 1.25, w: 1.3, soft: 1 },
+  { a: [-1.20, 2.40, -2.935], b: [-1.20, 2.40, -2.935], d: aim([-1.20, 2.40, -2.935], [-1.62, 0, -2.50]), c: [1, 0.82, 0.60], k: 2.3, w: 1.3, soft: 1 },
 ];
 const SHADE = { x: -0.93, y: 0.37, w: 3.1, h: 1.9, z: R0.wall + 0.034 };
 const U = {
   lightA: { value: lightA }, lightB: { value: lightB }, power: { value: new THREE.Vector2(0, 0) }, amb: { value: 0 },
   shadeA: { value: null }, shadeB: { value: null }, lift: { value: 0 }, beam: { value: 0 }, torch: { value: { a: vec(), b: vec(), d: vec(0, 0, -1), c: vec(1, 0.93, 0.80).multiplyScalar(11), ca: Math.cos(0.36), pa: Math.cos(0.17) } }, shadeBox: { value: new THREE.Vector4(SHADE.x, SHADE.y, SHADE.w, SHADE.h) },
+  sign: { value: vec(-1.42, 1.392, R0.wall + 0.200) }, alarm: { value: 0 },
   L: { value: LAMPS.map((l) => ({ a: vec(...l.a), b: vec(...l.b), d: l.d, c: vec(...l.c).multiplyScalar(l.k), ca: Math.cos(l.w), pa: Math.cos(l.w * (1 - l.soft)) })) },
 };
 // highlights roll off before edges are smoothed, so thin bright edges do not break into dots
@@ -112,7 +113,7 @@ const CALM = `#include <opaque_fragment>
 { float m = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b), over = max(m - .7, 0.); if (over > 0.) gl_FragColor.rgb *= (.7 + over / (1. + over * 1.4)) / m; }`;
 const LIT = `
 uniform sampler2D lightA, lightB, shadeA, shadeB; uniform vec2 power; uniform float amb, lift; uniform vec4 shadeBox;
-struct Lamp { vec3 a, b, d, c; float ca, pa; }; uniform Lamp L[6]; uniform Lamp torch; uniform float beam;
+struct Lamp { vec3 a, b, d, c; float ca, pa; }; uniform Lamp L[6]; uniform Lamp torch; uniform float beam, alarm; uniform vec3 sign;
 varying vec3 vP, vNw; centroid varying vec4 vLa, vLb; centroid varying vec2 vLit; centroid varying float vE; float wr_, du_;
 const float LUM = .36;
 void shine(Lamp l, int n, vec3 g, vec3 s, inout float flatLight, inout float bumpLight) {
@@ -142,6 +143,8 @@ const LIGHT_IT = `#include <lights_fragment_maps>
   // carried at the eye, so it needs no shadows of its own: what it cannot reach you cannot see
   if (beam > 0.) { vec3 v = torch.a - vP; float d2 = dot(v, v); v /= sqrt(d2); float q = dot(-v, torch.d), ring = smoothstep(torch.ca, torch.pa, q) * (.42 + .58 * smoothstep(.985, .9985, q)) * beam;
     irradiance += torch.c * ring * max(dot(s, v), 0.) / max(d2, .3); reflectedLight.directSpecular += gleam(torch, s, eye, material) * beam * .5; }
+  // red off the sign on the door lock
+  if (alarm > 0.) { vec3 v = sign - vP; float d2 = dot(v, v); irradiance += vec3(1., .035, .015) * alarm * max(dot(s, v / sqrt(d2)), 0.) / (d2 + .006); }
   // bare metal has no diffuse side, so hand it the light that came off the walls
   float ra = dot(ea, vec3(LUM)) / (fa + 1e-3), rb = dot(eb, vec3(LUM)) / (fb + 1e-3);
   reflectedLight.indirectSpecular += (ea * power.x * (ra > 1. ? 1. - 1. / ra : 1. - smoothstep(.1, .8, ra)) + eb * power.y * (rb > 1. ? 1. - 1. / rb : 1. - smoothstep(.1, .8, rb))) * .318 * material.specularColor;
@@ -201,6 +204,25 @@ for (const [name, start, count] of R0.groups) {
   const light = new THREE.InstancedInterleavedBuffer(block('sl'), 24); for (let i = 0; i < 6; i++) g.setAttribute('s' + i, new THREE.InterleavedBufferAttribute(light, 4, i * 4, true));
   const mesh = new THREE.InstancedMesh(g, material('panel', R0.looks.panel, true), R0.slats); mesh.instanceMatrix = new THREE.InstancedBufferAttribute(block('smat'), 16); mesh.frustumCulled = false; room.add(mesh);
 }
+// the lock on the door: a sign of round lamps, seven high, that keeps running, and numbers lit from inside
+const sign = (() => {
+  const E = [31, 16, 16, 30, 16, 16, 31], R = [30, 17, 17, 30, 20, 18, 17], O = [14, 17, 17, 17, 17, 17, 14], n = 48, seen = 32, px = 16, on = [], c = document.createElement('canvas'), k = c.getContext('2d'); c.width = n * px; c.height = 7 * px;
+  [E, R, R, O, R].forEach((g, i) => g.forEach((row, y) => { for (let x = 0; x < 5; x++) if (row >> (4 - x) & 1) on.push([i * 6 + x, y]); }));
+  const dot = (x, y, r, fill) => { k.fillStyle = fill; k.beginPath(); k.arc((x + 0.5) * px, (y + 0.5) * px, r, 0, 7); k.fill(); };
+  k.fillStyle = '#050101'; k.fillRect(0, 0, c.width, c.height);
+  for (let x = 0; x < n; x++) for (let y = 0; y < 7; y++) dot(x, y, 5.6, '#2a0806');
+  for (const [x, y] of on) { dot(x, y, 7.6, '#7a0f08'); dot(x, y, 6.4, '#ff2a14'); dot(x, y, 3, '#ff6a48'); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping; map.repeat.x = seen / n; map.anisotropy = 8;
+  const put = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(-1.42 + x, 1.2 + y, R0.wall + 0.0925 + z); o.frustumCulled = false; room.add(o); return m; };
+  const text = put(new THREE.PlaneGeometry(0.1229, 0.0269), new THREE.MeshBasicMaterial({ map }), 0, 0.192, 0.0536), lamp = put(new THREE.CircleGeometry(0.0024, 16), new THREE.MeshBasicMaterial(), -0.0564, 0.156, 0.0552);
+  const keys = put(new THREE.PlaneGeometry(0.126, 0.155), new THREE.MeshBasicMaterial({ map: litKeys, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.0735, 0.0654);
+  const lit = Array.from({ length: n }, (_, a) => on.filter(([x]) => (x - a + n) % n < seen).length / on.length);
+  return (time, power) => {
+    const a = Math.floor(time * 13) % n; map.offset.x = a / n;
+    text.color.setScalar(3.2 * power); lamp.color.setRGB(3.4, 0.12, 0.06).multiplyScalar(power * (time % 1 < 0.5 ? 1 : 0.06)); keys.color.setRGB(1.5, 0.07, 0.03).multiplyScalar(power);
+    U.alarm.value = 0.017 * power * (0.25 + 0.75 * lit[a]);
+  };
+})();
 const volume = (() => { const a = block('vol'), n = a.length / 2; return [0, 1].map((i) => { const t = new THREE.Data3DTexture(a.subarray(i * n, i * n + n), ...R0.vol.dim); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }); })();
 
 // passes: haze in the lamp light, focus, glow, film
@@ -264,7 +286,7 @@ for (const g of GUNS) {
   g.proxy = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z)); g.proxy.visible = false; body.add(g.proxy);
   body.updateMatrixWorld(true);
   g.labels = g.parts.map(([node, label, side]) => { const part = g.model.getObjectByName(node); let tris = 0; part.traverse((o) => { if (o.isMesh) tris += o.geometry.index.count / 3; }); return { label, side, tris, at: body.worldToLocal(new THREE.Box3().setFromObject(part).getCenter(vec())) }; });
-  g.swing = 0; g.near = 0;
+  g.near = 0;
   rack.add(body);
 }
 
@@ -377,7 +399,7 @@ function putBack() {
   busy = true; const g = gun; document.body.classList.remove('is-held', 'is-door'); $('#held').classList.add('no-labels');
   gsap.to(['#held', '#door'], { autoAlpha: 0, duration: 0.3 }); dim(1, 1, 2.5, 1.5); gsap.to(S, { beam: 0, duration: 0.25 });
   gsap.to('#home', { autoAlpha: 1, duration: 0.5, delay: 1.1 });
-  if (g) { setMode('finished'); gsap.to(S, { k: 0, duration: 1.35, ease: 'power3.inOut', onComplete() { g.swing = 1; } }); }
+  if (g) { setMode('finished'); gsap.to(S, { k: 0, duration: 1.35, ease: 'power3.inOut' }); }
   gsap.to(S, { cam: 0, duration: 1.75, ease: 'power3.inOut', onComplete() { gun = null; view = null; busy = false; } });
 }
 function toDoor() {
@@ -477,7 +499,7 @@ function poseGuns(time, dt) {
     end.copy(held.p).lerp(off.copy(gun.home.p), (1 - k) * (1 - k)); end.z += 2 * k * (1 - k) * 0.22;
     gun.body.position.copy(end); gun.body.quaternion.slerpQuaternions(gun.home.q, endQ, k * k * (3 - 2 * k)); gun.body.scale.setScalar(lerp(gun.size, 1, k));
   }
-  for (const g of GUNS) { if (g.swing > 0.01) { g.swing *= Math.exp(-dt * 5); g.body.quaternion.multiply(turnQ.setFromEuler(euler.set(0, 0, Math.sin((1 - g.swing) * 22) * g.swing * 0.022))); } else g.swing = 0; g.body.updateMatrixWorld(true); }
+  for (const g of GUNS) g.body.updateMatrixWorld(true);
 }
 let wallStale = true;
 function drawGuns(rt, which) {
@@ -503,6 +525,7 @@ function drawRoom() {
   if (S.beam) { const t = U.torch.value; t.a.set(0.16, -0.12, 0).applyQuaternion(cam.quaternion).add(cam.position); t.b.copy(t.a); t.d.set((sway.x * 1.2 + DOOR.lamp * (1 - tall)) * cam.aspect * Z.up, (0.14 - sway.y * 1.2) * Z.up, -1).applyQuaternion(cam.quaternion).normalize(); }
   U.power.value.set(S.a, S.b); U.lift.value = gun ? S.k : 0;
   for (const [m, look] of bulbs) m.color.setRGB(...look.glow).multiplyScalar(look.group ? Math.min(S.b, 1.2) : lerp(0.0, 1, Math.min(1, S.a * 1.6)));
+  sign(clock.elapsedTime, S.b);
   renderer.setRenderTarget(rtRoom); renderer.setClearColor(0, 1); renderer.clear();
   rtRoom.samples = 0; renderer.render(room, cam); rtRoom.samples = 4; drawGuns(rtRoom, 'wall');
   air.u.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse); air.u.cp.value.copy(cam.position); air.to(haze);

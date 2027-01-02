@@ -45,15 +45,26 @@ im = Image.new('RGBA', (400, 400), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.poly
 fit(d, (110, 92, 290, 178), '1.4', fill=(20, 18, 16, 255)); fit(d, (76, 190, 324, 222), 'EXPLOSIVE', fill=(20, 18, 16, 255)); fit(d, (150, 236, 250, 300), 'S', fill=(20, 18, 16, 255)); worn(im, 90, 9).save(f'{out}/can-hazard.png')
 im = Image.new('RGBA', (560, 110), (188, 186, 176, 255)); d = ImageDraw.Draw(im); bars(d, 24, 18, 230, 50); fit(d, (24, 74, 254, 100), '1005 0417 03', 'consola.ttf', False, (24, 24, 24, 255)); fit(d, (286, 16, 540, 58), 'RACK 03', fill=(24, 24, 24, 255), left=True); fit(d, (286, 66, 540, 98), 'KEEP SEALED', fill=(24, 24, 24, 255), left=True); worn(im, 60, 8).save(f'{out}/case-plate.png')
 im = Image.new('RGBA', (520, 340), (190, 184, 166, 255)); d = ImageDraw.Draw(im); d.rectangle((0, 0, 520, 74), fill=(150, 40, 26, 255)); fit(d, (20, 12, 500, 64), 'HANDLE WITH CARE', fill=(224, 218, 200, 255)); bars(d, 30, 100, 300, 110); fit(d, (30, 222, 330, 256), '5855-01-432-0524', 'consola.ttf', False, (24, 24, 24, 255)); fit(d, (30, 272, 490, 320), 'OPTICS INSIDE', fill=(24, 24, 24, 255), left=True); d.rectangle((370, 100, 490, 210), outline=(24, 24, 24, 255), width=5); fit(d, (380, 110, 480, 200), 'UP', fill=(24, 24, 24, 255)); worn(im, 120, 16).save(f'{out}/case-sticker.png')
-# the armory door: big stencil, which way the wheel turns, riveted data plate
-PALE, RED = (196, 188, 160), (206, 120, 52)
-stencil('door-name', 1000, 250, [((20, 20, 980, 230), 'ARMORY')], PALE, 900, 11)
-im = Image.new('RGBA', (900, 180), RED + (0,)); d = ImageDraw.Draw(im); fit(d, (190, 50, 420, 130), 'OPEN', fill=RED + (240,)); fit(d, (480, 50, 710, 130), 'LOCK', fill=RED + (240,))
-for x, s in ((95, 1), (805, -1)):  # quarter-turn arrows
-    d.arc((x - 62, 28, x + 62, 152), 180 if s > 0 else 270, 270 if s > 0 else 360, fill=RED + (240,), width=16); d.polygon([(x - s * 54 - 24, 88), (x - s * 54 + 24, 88), (x - s * 54, 128)], fill=RED + (240,))
-worn(im, 260, 9).save(f'{out}/door-turn.png')
+# the armory door: card in its holder, riveted data plate
+im = Image.new('RGBA', (690, 350), (206, 194, 160, 255)); d = ImageDraw.Draw(im); INK = (34, 30, 26, 255); d.rectangle((0, 0, 690, 74), fill=(150, 40, 26, 255)); fit(d, (24, 12, 666, 62), 'KEEP LOCKED', fill=(226, 218, 196, 255))
+for i, t in enumerate(('WEAPONS  3', 'KEYS  1', 'LAST CHECK')): y = 100 + i * 82; fit(d, (30, y, 330, y + 46), t, 'courbd.ttf', False, INK, True); d.line((30, y + 62, 660, y + 62), fill=(120, 108, 84, 255), width=2)
+worn(im, 70, 12).save(f'{out}/door-card.png')
 im = Image.new('RGBA', (560, 360), (122, 118, 106, 255)); d = ImageDraw.Draw(im); INK = (26, 26, 24, 255); d.rectangle((14, 14, 545, 345), outline=INK, width=4); fit(d, (40, 30, 520, 92), 'DOOR, BLAST, SINGLE LEAF', fill=INK)
 for i, (a, b) in enumerate((('SERIAL', '0417'), ('WEIGHT', '1,150 LB'), ('RATED', '50 PSI'), ('INSPECT', 'YEARLY'))): y = 112 + i * 54; d.line((30, y - 6, 530, y - 6), fill=INK, width=2); fit(d, (44, y + 4, 200, y + 38), a, fill=INK, left=True); fit(d, (240, y + 2, 520, y + 40), b, 'consolab.ttf', False, INK, True)
 for x in (30, 530):
     for y in (30, 330): d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=(150, 146, 134, 255), outline=INK, width=2)
 worn(im, 60, 7).save(f'{out}/door-plate.png')
+# its lock: numbers on the keys, words on the panel and the body. keypad-lit is what glows, laid over the keys by the page
+KEYS = '123456789*0#'
+def keys(fill, name):
+    im = Image.new('RGBA', (1008, 1240), fill[:3] + (0,)); d = ImageDraw.Draw(im)
+    for i, t in enumerate(KEYS):
+        x, y = 168 + i % 3 * 336, 167 + i // 3 * 302.4
+        if t != '*': fit(d, (x - 95, y - 80, x + 95, y + 80), t, fill=fill)
+        else: [d.line((x - c * 58, y - s * 58, x + c * 58, y + s * 58), fill=fill, width=24) for c, s in ((0, 1), (.866, .5), (.866, -.5))]
+    im.save(f'{out}/{name}.png')
+keys((26, 10, 8, 255), 'keypad-keys'); keys((255, 255, 255, 255), 'keypad-lit')
+im = Image.new('RGBA', (1180, 2060), (150, 146, 134, 0)); d = ImageDraw.Draw(im); GREY = (150, 146, 134, 230)
+fit(d, (480, 540, 1080, 612), 'ENTER CODE', fill=GREY); worn(im, 60, 5).save(f'{out}/keypad-text.png')
+im = Image.new('RGBA', (900, 2700), (176, 170, 154, 0)); d = ImageDraw.Draw(im); PALE = (176, 170, 154, 235)
+fit(d, (110, 1712, 440, 1764), 'LOCK UNIT 03', fill=PALE, left=True); fit(d, (560, 1712, 790, 1764), '24 V DC', fill=PALE, left=True); d.arc((640, 1790, 790, 1940), 200, 340, fill=PALE, width=9); fit(d, (650, 1850, 780, 1886), 'OPEN', fill=PALE); worn(im, 120, 6).save(f'{out}/keypad-body.png')

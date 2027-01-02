@@ -15,7 +15,7 @@ const src = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
 src.updateMatrixWorld(true);
 dress(src);
 furnish();
-{ const [can, rifleCase, bench, door] = await Promise.all(['can', 'case', 'bench', 'door'].map(async (k) => (await new GLTFLoader().loadAsync(`props/${k}.glb`)).scene)); stock({ 'can-a': can, 'can-b': can, case: rifleCase, bench, door }); }
+{ const [can, rifleCase, bench, door, keypad] = await Promise.all(['can', 'case', 'bench', 'door', 'keypad'].map(async (k) => (await new GLTFLoader().loadAsync(`props/${k}.glb`)).scene)); stock({ 'can-a': can, 'can-b': can, case: rifleCase, bench, door, keypad }); }
 S1.updateMatrixWorld(true);
 
 /* where light is gathered: faces get a patch in the sheet, small parts one point per corner */
@@ -57,7 +57,7 @@ const data = (a) => { const t = new THREE.DataTexture(a, SHEET, H, THREE.RGBAFor
 
 /* lamps */
 const spot = (c, k, ang, pen, size) => { const l = new THREE.SpotLight(new THREE.Color(...c), k, 0, ang, pen, 2); l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.camera.near = 0.04; l.shadow.camera.far = 9; S1.add(l, l.target); return l; };
-const K1 = spot(KEY, 8.5, 1.12, 1, 2048), K2 = spot(KEY, 2.4, 1.05, 1, 1024), K3 = spot([1, 0.80, 0.54], 5.2, 0.98, 0.55, 1024), K4 = spot([1, 0.79, 0.54], 1.25, 1.3, 1, 1024), K5 = spot([1, 0.95, 0.86], 4.6, 0.46, 1, 1024), K6 = spot([1, 0.95, 0.86], 2.4, 0.22, 1, 512), VP = spot([1, 1, 1], 1, 1.3, 1, 512);
+const K1 = spot(KEY, 8.5, 1.12, 1, 2048), K2 = spot(KEY, 2.4, 1.05, 1, 1024), K3 = spot([1, 0.80, 0.54], 5.2, 0.98, 0.55, 1024), K4 = spot([1, 0.82, 0.60], 2.3, 1.3, 1, 1024), K5 = spot([1, 0.95, 0.86], 4.6, 0.46, 1, 1024), K6 = spot([1, 0.95, 0.86], 2.4, 0.22, 1, 512), VP = spot([1, 1, 1], 1, 1.3, 1, 512);
 const j = (k) => (rnd() - 0.5) * k;
 const lamps = [
   { l: K1, g: 0, set() { const x = j(keyLen); K1.position.set(0.62 + x, 2.43, B + 0.72 + j(0.05)); K1.target.position.set(0.62 + x, 1.15, B + 0.02); } },
